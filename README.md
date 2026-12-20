@@ -11,7 +11,7 @@ It connects to the radio over the normal USB cable using Yaesu's published CAT c
 <p align="center">
   <a href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip"><b>⬇ Download Shack Envy</b></a> &nbsp;·&nbsp;
   <a href="docs/Shack-Envy-User-Guide.pdf"><b>📖 User guide (PDF)</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy-demo.mp4"><b>▶ 45-second demo</b></a> &nbsp;·&nbsp;
+  <a href="https://m0oai.github.io/FT991A-Shack-Envy/"><b>▶ 45-second demo</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/M0OAI/FT991A-Shack-Envy/issues"><b>Report a problem</b></a>
 </p>
 
