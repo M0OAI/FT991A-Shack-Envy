@@ -150,6 +150,10 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 - **Nathan, M9VGN**, a manager of local repeaters: thanks for testing on the air, his reports and suggestions, and for checking the repeater programming on the repeaters he looks after.
 - Thanks also to the other beta testers for their reports and suggestions.
 
+## Privacy
+
+The Shack Envy app runs entirely on your own computer and sends nothing over the internet. The project's web page (m0oai.github.io/FT991A-Shack-Envy) uses [GoatCounter](https://www.goatcounter.com/), a cookie-free service that records no personal data, to count visits, downloads, guide opens and video plays.
+
 ## Disclaimer
 
 Shack Envy is not affiliated with or endorsed by Yaesu or RT Systems. It uses only the CAT commands in Yaesu's published FT-991A CAT Operation Reference Manual, and contains no Yaesu or RT Systems code.

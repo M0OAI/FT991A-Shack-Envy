@@ -21,25 +21,36 @@
   .btns a.main{background:#f5a524;color:#1a1200;border-color:#f5a524}
   .small{color:#9aa3b2;font-size:14px} a{color:#f5a524}
 </style>
+<script>
+  // GoatCounter: cookie-free visit counting, no personal data. Counts under /shack-envy/ on the ft991a-waterfall site.
+  window.goatcounter = {path: function(p) { return '/shack-envy' + (p === '/FT991A-Shack-Envy/' || p === '/' ? '/' : p.replace('/FT991A-Shack-Envy', '')) }};
+</script>
+<script data-goatcounter="https://ft991a-waterfall.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <main>
   <img class="banner" src="shack-envy-banner.png" alt="Shack Envy, FT-991A Control Suite. Shack to the Future.">
   <h1>Shack Envy: FT-991A Control Suite</h1>
   <p>A free, open-source control panel, memory manager and scanner for the Yaesu FT-991A, running in Chrome or Edge on Mac, Windows or Linux over the radio's USB lead.</p>
-  <video controls playsinline preload="metadata" poster="demo-poster.jpg">
+  <video id="demo" controls playsinline preload="metadata" poster="demo-poster.jpg">
     <source src="Shack-Envy-demo.mp4" type="video/mp4">
     Your browser can't play this video. <a href="Shack-Envy-demo.mp4">Download it</a> instead.
   </video>
   <p class="small">45-second demo: scanning airband, marine and PMR446 groups, the passband spectrum and the scan heat map. No sound.</p>
   <div class="btns">
-    <a class="main" href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip">⬇ Download Shack Envy</a>
-    <a href="Shack-Envy-User-Guide.pdf">📖 User guide (PDF)</a>
-    <a href="https://github.com/M0OAI/FT991A-Shack-Envy">GitHub project page</a>
+    <a class="main" data-gc="shack-envy-download" data-gct="Shack Envy: download zip" href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip">⬇ Download Shack Envy</a>
+    <a data-gc="shack-envy-guide" data-gct="Shack Envy: user guide" href="Shack-Envy-User-Guide.pdf">📖 User guide (PDF)</a>
+    <a data-gc="shack-envy-github" data-gct="Shack Envy: GitHub page" href="https://github.com/M0OAI/FT991A-Shack-Envy">GitHub project page</a>
     <a href="https://github.com/M0OAI/FT991A-Shack-Envy/issues">Report a problem</a>
   </div>
   <p><b>New here?</b> Unzip the download somewhere permanent, double-click the launcher for your computer, then follow <b>"Start here: radio and audio set-up"</b> at the front of the user guide.</p>
+  <p class="small">Privacy: this page uses <a href="https://www.goatcounter.com/">GoatCounter</a> (no cookies, no personal data) to count visits, downloads, guide opens and video plays. The Shack Envy app itself sends nothing anywhere.</p>
   <p class="small">Tested on real FT-991As. Thanks to Mike Webb WG5EEK and Nathan M9VGN. Free software under GPL-3.0. Not affiliated with or endorsed by Yaesu. 73 de M0OAI.</p>
 </main>
+<script>
+  function gcEvent(path, title) { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({path: path, title: title, event: true}); } catch (e) {} }
+  document.querySelectorAll('a[data-gc]').forEach(function(a) { a.addEventListener('click', function() { gcEvent(a.dataset.gc, a.dataset.gct); }); });
+  var played = false; document.getElementById('demo').addEventListener('play', function() { if (!played) { played = true; gcEvent('shack-envy-video-play', 'Shack Envy: demo video played'); } });
+</script>
 </body>
 </html>
