@@ -1,0 +1,12 @@
+# made on each computer by deck_server.py: private keys, never publish
+certs/
+deck-server.log
+.DS_Store
+# personal exports
+*.991a-set.json
+*.991a-profile.json
+991A-library*.json
+991a-deck-backup-*.json
+Shack Envy library *.json
+Shack Envy backup *.json
+Shack Envy test write*.txt
