@@ -96,7 +96,7 @@ Things the radio can already do, done more easily or more safely:
 
 ## Getting started
 
-You need **Google Chrome or Microsoft Edge**; Safari and Firefox don't support Web Serial. **Python 3** is needed for the launcher and the phone remote. It is already on most Macs and Linux machines; Windows users can install it from python.org.
+You need **Google Chrome or Microsoft Edge**; Safari and Firefox don't support Web Serial. **Python 3** is needed for the launcher and the phone remote. It is already on most Macs and Linux machines. On Windows, install it free from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH** on the installer's first screen; the Windows launcher tells you if it's missing.
 
 1. Download **[Shack-Envy.zip](https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip)** (always the latest version) and unzip it somewhere permanent, e.g. your Documents folder.
 2. **Close RT Systems** and any other program using the radio's port.
@@ -149,6 +149,16 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 - **Mike Webb, WG5EEK**: thanks for his FT-991A firmware work that extends the transmit coverage, and for the ideas behind the phone remote and USB transmit audio.
 - **Nathan, M9VGN**, a manager of local repeaters: thanks for testing on the air, his reports and suggestions, and for checking the repeater programming on the repeaters he looks after.
 - Thanks also to the other beta testers for their reports and suggestions.
+
+## Windows says there's a virus?
+
+Shack Envy contains no programs, only a web page, a Python script and small launchers, all readable as plain text in this repository. Antivirus tools sometimes flag *any* downloaded launcher script by its behaviour rather than its content. Version 0.9.1 removed the part most likely to trigger this (a PowerShell fallback in the Windows launcher), so download the zip again if you got an earlier copy.
+
+If Windows Defender still complains:
+
+- Check what it named and which file, under **Windows Security › Virus & threat protection › Protection history**, and please report it on the [Issues](https://github.com/M0OAI/FT991A-Shack-Envy/issues) page.
+- You can report a false positive to Microsoft at [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission).
+- Don't turn off your antivirus to install it.
 
 ## Privacy
 

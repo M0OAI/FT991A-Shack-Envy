@@ -1,5 +1,11 @@
 # Changelog
 
+
+## 0.9.1 (20 December 2026)
+
+- Windows launcher no longer falls back to a PowerShell web server (serve.ps1 removed): that pattern set off false virus warnings in Windows Defender. Python 3 is now needed on Windows, and the launcher says how to get it if it's missing.
+- Project web page with a playable demo video; GoatCounter visit counting on that page only (the app sends nothing).
+
 ## 0.9 beta (December 2026)
 
 First public release, as **Shack Envy — FT-991A Control Suite** (developed in beta as "991A Deck").
