@@ -9,10 +9,9 @@ A free control panel, memory manager and menu manager for the **Yaesu FT-991A**,
 It connects to the radio over the normal USB cable using Yaesu's published CAT commands. You don't need RT Systems or a programming cable: just the radio's USB lead (Windows also needs the Silicon Labs CP210x driver the radio already uses).
 
 <p align="center">
-  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/releases/latest/download/Shack-Envy.zip"><b>⬇ Download Shack Envy</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip"><b>⬇ Download Shack Envy</b></a> &nbsp;·&nbsp;
   <a href="docs/Shack-Envy-User-Guide.pdf"><b>📖 User guide (PDF)</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/releases/latest/download/Shack-Envy-demo.mp4"><b>▶ 45-second demo</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/releases"><b>All releases</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy-demo.mp4"><b>▶ 45-second demo</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/M0OAI/FT991A-Shack-Envy/issues"><b>Report a problem</b></a>
 </p>
 
@@ -99,7 +98,7 @@ Things the radio can already do, done more easily or more safely:
 
 You need **Google Chrome or Microsoft Edge**; Safari and Firefox don't support Web Serial. **Python 3** is needed for the launcher and the phone remote. It is already on most Macs and Linux machines; Windows users can install it from python.org.
 
-1. Download **[Shack-Envy.zip](https://github.com/M0OAI/FT991A-Shack-Envy/releases/latest/download/Shack-Envy.zip)** (always the latest release) and unzip it somewhere permanent, e.g. your Documents folder.
+1. Download **[Shack-Envy.zip](https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip)** (always the latest version) and unzip it somewhere permanent, e.g. your Documents folder.
 2. **Close RT Systems** and any other program using the radio's port.
 3. Start the app with the launcher for your computer:
    - **Mac:** double-click `Start Shack Envy (Mac).command`. The first time, macOS blocks it, because it doesn't come from the App Store. To allow it (once only):
