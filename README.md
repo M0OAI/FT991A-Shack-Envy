@@ -147,7 +147,7 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 ## Credits
 
 - **Mike Webb, WG5EEK**: thanks for his FT-991A firmware work that extends the transmit coverage, and for the ideas behind the phone remote and USB transmit audio.
-- **Nathan, M9VGN**: thanks for testing on the air, his reports and suggestions, and for checking the repeater programming on his local repeaters.
+- **Nathan, M9VGN**, a manager of local repeaters: thanks for testing on the air, his reports and suggestions, and for checking the repeater programming on the repeaters he looks after.
 - Thanks also to the other beta testers for their reports and suggestions.
 
 ## Disclaimer
