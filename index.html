@@ -154,6 +154,7 @@ td input,td select{width:100%;padding:3px 5px;font-family:var(--mono);font-size:
 td select{padding-right:22px;background-position:calc(100% - 11px) 52%,calc(100% - 6px) 52%,calc(100% - 18px) 50%}
 tr.dirty td{background:rgba(245,165,36,.20)}
 tr.dirty td:first-child{box-shadow:inset 5px 0 0 #f5a524}
+.sctl{display:inline-flex;gap:4px;flex-wrap:nowrap;align-items:center}.sctl button{white-space:nowrap}.sctl button:disabled{opacity:.35}
 .dirtyPill{display:inline-block;background:#f5a524;color:#1a1200;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
 .tabBadge{display:inline-block;margin-left:6px;min-width:18px;padding:0 6px;border-radius:9px;background:#f5a524;color:#1a1200;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 #memLibBar{display:none;align-items:center;gap:10px;margin:8px 0;padding:8px 12px;border:2px solid #4aa3ff;border-radius:8px;background:rgba(74,163,255,.12);font-weight:600}
@@ -252,9 +253,10 @@ dialog::backdrop{background:#000a}
 </style>
 </head>
 <body>
+
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.5"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.5</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.6"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.6</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -405,7 +407,7 @@ dialog::backdrop{background:#000a}
       <div class="card"><h2>Scan a group</h2>
         <div class="btn-grid" id="radioScanGroups"></div>
         <div class="slider"><label>Squelch</label><input type="range" class="sqSync" min="0" max="100"><output class="sqSyncO"></output></div>
-        <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span id="radioScanStatus" class="small muted"></span><button id="radioScanOpt" title="Scan options (on the Radio memories tab)">⚙</button><button id="radioScanStop" style="visibility:hidden">Start scan</button></div>
+        <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span id="radioScanStatus" class="small muted"></span><button id="radioScanOpt" title="Scan options (on the Radio memories tab)">⚙</button><span class="sctl" data-scope="main"></span></div>
       </div>
   </div>
   <div class="col-side">
@@ -506,7 +508,7 @@ dialog::backdrop{background:#000a}
     <div class="hint" id="memStatus">Read the radio's memories into a set, edit them here, then write back. Keep as many sets as you like (home, portable, holiday) and load whichever you need.</div>
       <details id="pmsCard" style="margin-top:10px"><summary style="cursor:pointer"><b>Band ranges (PMS)</b> <span class="small muted">· the radio's 9 band-edge pairs P-1 to P-9: limit tuning and scanning on the radio itself, even without the app</span></summary>
     <div class="hint" style="margin-top:6px">Each pair holds a lower and upper edge. On the radio: recall P-nL or P-nU in memory mode and turn the dial; tuning and scanning then stay inside that range until you press V/M. Both edges must be in the same band. Changes are marked to write like any memory. The first time, the pairs are started from your transmit ranges (App tab); after that your own edits are kept as your default band ranges.</div>
-    <div class="row" style="margin:8px 0;gap:8px"><button id="pmsFillTx" title="Start the pairs from the transmit ranges chosen on the App tab (done once automatically when there are none). Pairs you named yourself are kept; your edits become your default.">Fill from my transmit ranges</button><button id="pmsUseDef" style="display:none" title="Put your saved default band ranges into this channel set">Use my default band ranges</button><button id="pmsWrite" class="primary">Write band ranges → radio</button><span id="pmsNote" class="small muted"></span></div>
+    <div class="row" style="margin:8px 0;gap:8px"><button id="pmsFillTx" title="Start the pairs from the transmit ranges chosen on the App tab (done once automatically when there are none). Pairs you named yourself are kept; your edits become your default.">Fill from my transmit ranges</button><span class="sctl" data-scope="pms"></span><span style="flex:1"></span><button id="pmsUseDef" style="display:none" title="Put your saved default band ranges into this channel set">Use my default band ranges</button><button id="pmsWrite" class="primary">Write band ranges → radio</button><span id="pmsNote" class="small muted"></span></div>
     <table class="tbl" id="pmsTable" style="width:100%"><thead><tr><th style="width:42px">Pair</th><th style="width:150px">Name</th><th style="width:120px">Low MHz</th><th style="width:120px">High MHz</th><th style="width:96px">Mode</th><th style="width:170px">Fill from</th><th>Check</th><th style="width:150px"></th></tr></thead><tbody></tbody></table>
       </details>
       <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Repeater shift per band (menus 080–083) and memory groups (menu 034)</summary>
@@ -525,7 +527,6 @@ dialog::backdrop{background:#000a}
       <select id="scanMode"><option value="scan">Scan: stop on activity</option><option value="monitor">Monitor: keep cycling, log activity</option></select>
       <button id="srBtn" class="libonly" title="Search between two frequencies: find busy frequencies that aren't in your library yet">🔍 Search between frequencies</button>
       <button id="scanOptBtn" title="Busy test, dwell and hang times, speech-only, waiting for replies">⚙ Scan options</button>
-      <button id="scanGo" class="primary">Start</button>
     </div>
     <div class="row small" style="margin-top:8px"><span class="muted" id="scanPick"></span></div>
     <div class="btn-grid" id="scanChips" style="margin-top:6px"></div>
@@ -539,7 +540,7 @@ dialog::backdrop{background:#000a}
         <span id="srFastOpts"><label class="muted">signal above noise by</label><select id="srFastThr"><option value="13">1 S-unit</option><option value="20">1½ S-units</option><option value="27">2 S-units</option><option value="40">3 S-units</option></select>
         <label class="muted">settle</label><input id="srFastSettle" type="number" style="width:55px"> ms</span>
         <span id="srEta" class="muted"></span>
-        <button id="srGo" class="primary">Start search</button>
+        <span class="sctl" data-scope="search"></span>
       </div>
       <div class="row small" id="srPresets" style="margin-top:6px;gap:4px"><span class="muted">Quick ranges:</span></div>
       <div class="hint">Uses the Mode above (Scan stops on a voice; Monitor keeps sweeping and logs). "Only stop for speech" in Scan options applies, so data and beacons are passed over.</div>
@@ -553,7 +554,7 @@ dialog::backdrop{background:#000a}
     <div class="row" style="margin-top:12px">
       <div id="scanStatus" class="scanline">Not scanning</div>
       <span style="flex:1"></span>
-      <button id="scanHold" disabled>Hold</button><button id="scanSkip" disabled>Skip ▶</button><button id="scanStop" class="danger" disabled title="Stops the app's scan and the radio's own scan (Esc)">Stop</button>
+      <span class="sctl" data-scope="mem"></span>
     </div>
     <details id="scanOpts" style="margin-top:10px"><summary class="optSum" style="cursor:pointer">⚙ Scan options <span class="small muted">busy test, timings, speech only, waiting for replies</span></summary>
       <div class="row small" style="margin-top:8px">
@@ -711,7 +712,7 @@ dialog::backdrop{background:#000a}
       <label class="muted">Keep</label><select id="bcThr"><option value="30">Strong stations</option><option value="18">Normal</option><option value="10">Weak ones too</option></select>
       <span style="flex:1"></span>
       <span id="bcEta" class="muted"></span>
-      <button id="bcScan" class="primary">Scan selected bands</button><button id="bcStop">Stop</button>
+      <span class="sctl" data-scope="bc"></span>
     </div>
     <div id="bcProg" class="scanline" style="margin-top:10px">Not scanning</div>
     <canvas id="bcCv" style="width:100%;height:150px;display:block;margin-top:10px;border:1px solid var(--line);border-radius:6px;background:var(--inbg);cursor:pointer"></canvas>
@@ -2357,6 +2358,34 @@ function renderPms() {
   const ub = $('pmsUseDef'); if (ub) ub.style.display = prefs.pmsDefault && JSON.stringify(prefs.pmsDefault) !== JSON.stringify(pmsSnapshot()) ? '' : 'none';
 }
 function renderPmsNote(t) { const e = $('pmsNote'); if (e) e.textContent = t; }
+// Controls for the radio's own scan (band ranges / memory scan): shown wherever you are in the app.
+const RSB = {pair: 0, paused: false, dir: 1, step: 0};
+const rsActive = () => R.connected && !SC.running && (RSB.paused || (R.st.sc && R.st.sc !== '0'));
+async function rsPause() {
+  if (!R.connected) return;
+  if (RSB.paused) { await exclusive(async () => { await cat.set('SC' + (RSB.dir > 0 ? 1 : 2), 60); }); RSB.paused = false; R.st.sc = '1'; hold('sc'); }
+  else { await exclusive(async () => { await cat.set('SC0', 60); await cat.query('IF'); }); RSB.paused = true; R.st.sc = '0'; hold('sc'); }
+  render(); renderScanStatus();
+}
+async function rsSkip() {
+  if (!R.connected) return;
+  await exclusive(async () => {
+    await cat.set('SC0', 60); await cat.query('FA'); const f = R.st.fa;
+    const step = RSB.step || ('4BA'.includes(R.st.md) ? 12500 : 1000);
+    if (f) await cat.set('FA' + pad(f + RSB.dir * step * 2, 9), 80);   // just past this signal, so the scan doesn't stop on it straight away
+    await cat.set('SC' + (RSB.dir > 0 ? 1 : 2), 60);
+  });
+  RSB.paused = false; R.st.sc = '1'; hold('sc'); render(); renderScanStatus();
+}
+async function rsRev() {
+  if (!R.connected) return; RSB.dir = -RSB.dir;
+  await exclusive(async () => { await cat.set('SC0', 40); await cat.set('SC' + (RSB.dir > 0 ? 1 : 2), 60); });
+  RSB.paused = false; R.st.sc = '1'; hold('sc'); render(); toast(RSB.dir > 0 ? 'Scanning up' : 'Scanning down');
+}
+async function rsStop() {
+  RSB.paused = false; RSB.pair = 0; if (R.connected) await exclusive(async () => { await cat.set('SC0', 60); await cat.query('IF'); });
+  R.st.sc = '0'; hold('sc'); render(); renderScanStatus(); toast('Radio scan stopped');
+}
 async function pmsScan(n) {
   if (txBlocked()) return; if (!R.connected) return act(() => {});
   const [L, U] = pmsCh(n), a = curSet().channels[L], b = curSet().channels[U];
@@ -2367,9 +2396,11 @@ async function pmsScan(n) {
     let i = await radioIF(); if (i && i.vm === '0') { await cat.set('VM', 150); await cat.set('MC' + pad(L, 3), 60); }
     const step = '4BA'.includes(a.mode) ? 12500 : 1000;
     await cat.set('FA' + pad(a.freq + step, 9), 80);                   // turning the dial in memory mode starts memory tune inside the pair
-    await cat.set('SC1', 60); R.st.sc = '1'; await cat.query('IF');
+    await cat.set('SC1', 60); R.st.sc = '1'; hold('sc'); await cat.query('IF');
+    RSB.step = step;
   });
-  render(); toast(`Radio scanning P-${n}: ${(a.freq / 1e6).toFixed(4)}–${(b.freq / 1e6).toFixed(4)} MHz. Stop with the Stop button or the radio.`);
+  RSB.pair = n; RSB.paused = false; RSB.dir = 1;
+  render(); renderScanStatus(); toast(`Radio scanning P-${n}: ${(a.freq / 1e6).toFixed(4)}–${(b.freq / 1e6).toFixed(4)} MHz. Hold, Skip and Stop in the scan panel below control it.`);
 }
 function renderMem() {
   setTimeout(renderPms, 0);
@@ -3625,15 +3656,14 @@ function buildSearch() {
     const bt = document.createElement('button'); bt.textContent = lab; bt.className = 'small'; bt.onclick = () => { $('srFrom').value = a; $('srTo').value = b; $('srStep').value = String(st); $('srMode').value = md; est(); };
     $('srPresets').appendChild(bt);
   }
-  $('srGo').onclick = async () => {
-    if (SC.running && SC.kind === 's:') return scanStop();
+  window.srStart = async () => {
     if (!R.connected) return toast('Connect the radio first (or use Demo mode)', true);
     const n = buildSearchList(); if (!n) return toast(n === 0 ? 'Every step in that range is already in the library' : 'Search not started', !n);
     $('srCard').style.display = ''; renderSearchFound();
     scanStart('s:', $('scanMode').value);
   };
   $('srAddAll').onclick = () => { const ids = Object.keys(SEARCH.ch).map(Number).filter(ch => stat(ch).hits > 0); if (!ids.length) return toast('Nothing found yet', true); addFoundToLib(ids); };
-  setInterval(() => { if (Object.keys(SEARCH.ch).length && $('tab-lib').classList.contains('active')) { renderSearchFound(); $('srGo').textContent = SC.running && SC.kind === 's:' ? 'Stop search' : 'Start search'; } }, 2000);
+  setInterval(() => { if (Object.keys(SEARCH.ch).length && $('tab-lib').classList.contains('active')) { renderSearchFound(); } }, 2000);
 }
 
 // ---------- access details for app channels: repeater shift/offset, split TX, CTCSS/DCS, duplex partner ----------
@@ -4367,6 +4397,16 @@ async function scanLoop(myGen) {
     const t = Date.now(); let busy = await isBusy(); SC.steps++;
     if (scanPrefs.method === 'sq') await cat.query('SM0', {quiet: true, timeout: 300});   // signal level for the scan heat map
     swPut(ch, R.st.sm);
+    // Hold pressed while sweeping: stay on this channel until Resume, Skip or Stop (before, Hold only worked once the scan had stopped on activity)
+    if (SC.mode !== 'monitor' && Date.now() < SC.holdUntil) {
+      SC.state = 'held'; renderScanStatus();
+      while (alive() && SC.nextCh == null && Date.now() < SC.holdUntil) {
+        const t1 = Date.now(), b = await isBusy(); if (scanPrefs.method === 'sq') await cat.query('SM0', {quiet: true, timeout: 300});
+        record(ch, b, Date.now() - t1); swPut(ch, R.st.sm); render(); await sleep(200);
+      }
+      if (!alive()) break;
+      busy = await isBusy();
+    }
     // quiet at the first look: keep re-checking the squelch until the dwell time (counted from the channel change) is up,
     // so a squelch that opens a little late is still caught, then move straight on
     if (SC.mode !== 'monitor' && !busy) while (alive() && SC.nextCh == null && Date.now() - tc < scanPrefs.dwell) { await sleep(25); if (await isBusy()) { busy = true; break; } }
@@ -4539,8 +4579,11 @@ function radioPick(kind) {
 function renderScanStatus() {
   const st = $('scanStatus'), rs = $('radioScanStatus');
   let txt = 'Not scanning';
-  const radioScan = !SC.running && R.connected && R.st.sc && R.st.sc !== '0';
-  if (radioScan) { const c = curSet().channels[R.st.mc] || {}; txt = `The radio's own scan is running (started on the radio) · now ${R.st.vm !== '0' ? chName(R.st.mc) + ' ' + (c.tag || '').trim() + ' ' : ''}${R.st.fa ? (R.st.fa / 1e6).toFixed(4) : ''} — the app follows it; Stop hands control back to the app`; }
+  const radioScan = !SC.running && R.connected && (RSB.paused || (R.st.sc && R.st.sc !== '0'));
+  if (!radioScan && !SC.running) RSB.pair = 0;
+  if (radioScan && RSB.pair) { const [L, U] = pmsCh(RSB.pair), a = curSet().channels[L], b = curSet().channels[U];
+    txt = `${RSB.paused ? '❚❚ Held on' : 'The radio is scanning band range'} P-${RSB.pair}${a && b ? ' (' + (a.freq / 1e6).toFixed(3) + '–' + (b.freq / 1e6).toFixed(3) + ')' : ''} · now ${R.st.fa ? (R.st.fa / 1e6).toFixed(4) : ''} — Hold / Skip / Stop control the radio's scan`; }
+  else if (radioScan) { const c = curSet().channels[R.st.mc] || {}; txt = `The radio's own scan is running (started on the radio) · now ${R.st.vm !== '0' ? chName(R.st.mc) + ' ' + (c.tag || '').trim() + ' ' : ''}${R.st.fa ? (R.st.fa / 1e6).toFixed(4) : ''} — the app follows it; Stop hands control back to the app`; }
   if (SC.running) {
     const c = chInfo(SC.cur) || {}; const rate = SC.sweepN >= 5 ? SC.sweepN / (SC.sweepMs / 1000) : SC.steps / Math.max(1, (Date.now() - SC.t0) / 1000);   // speed over quiet channels, not counting time spent listening
     const what = {sweeping: '⟫ Fast sweep ' + (SC.sweepInfo || ''), checking: '◌ Busy — listening for a voice', listening: '● Activity — listening', hang: '◌ Waiting ' + scanPrefs.hang + ' s before resuming', conversation: '● Conversation — staying ' + scanPrefs.voiceHold + ' s after the last voice', held: '❚❚ Held on this channel', scanning: SC.mode === 'monitor' ? 'Monitoring' : 'Scanning', activity: '● Activity', quiet: 'Monitoring'}[SC.state] || SC.state;
@@ -4549,12 +4592,7 @@ function renderScanStatus() {
   }
   if (st) { st.textContent = txt; st.className = 'scanline' + ((SC.running && /listening|activity|held/.test(SC.state)) || radioScan ? ' busy' : ''); }
   if (rs) { rs.textContent = SC.running || radioScan ? txt : R.connected ? 'Tick the groups to scan, then Start scan · ' + listLabel(radioLastKind()) : ''; rs.className = 'small ' + (SC.running && /listening|activity|held/.test(SC.state) ? 'warn-t' : 'muted'); }
-  $('scanStop').disabled = !R.connected; $('scanSkip').disabled = !SC.running || SC.mode === 'monitor'; $('scanHold').disabled = !SC.running || SC.mode === 'monitor';
-  $('scanHold').textContent = SC.holdUntil ? 'Resume' : 'Hold';
-  { const b = $('radioScanStop'), on = SC.running || radioScan, k = radioLastKind(); b.style.visibility = R.connected ? 'visible' : 'hidden';
-    const label = on ? 'Stop scan' : 'Start scan'; if (b.textContent !== label) b.textContent = label;
-    b.className = on ? 'danger' : 'primary';
-    b.title = on ? "Stops the app's scan and the radio's own scan (Esc)" : `Scans ${listLabel(k)} (tick groups above to choose; several at once is fine)`; }
+  renderScanCtls();
 }
 // The radio's own scan (started on the radio): follow it like an app scan, so the activity bars, the current-row
 // marker and the scan heat map keep working. The radio stops on busy channels, which is what gets recorded.
@@ -4660,9 +4698,7 @@ function renderScanChips() {
     for (const k of ['watch', 'watch2']) { const c = chip((k === 'watch2' ? '★2 ' : '★1 ') + esc(watchName(k)), scanView === k, `Channels you marked ${k === 'watch2' ? '★2' : '★1'} · double-click to rename`, () => setScanView(k), viewList(k).length); if (c) c.ondblclick = () => renameWatch(k); }
   }
   finish();
-  const go = $('scanGo'), mine = SC.running && SC.kind === scanView;
-  go.textContent = mine ? 'Stop' : SC.running ? 'Start (stops the current scan)' : 'Start'; go.className = mine ? 'danger' : 'primary';
-  go.disabled = !mine && !scanList(scanView).length;
+  renderScanCtls();
 }
 function viewName(kind) { const s = setMeta(curSet()); if (isPoolKind(kind)) return listLabel(kind); if (isWatch(kind)) return (kind === 'watch2' ? '★2 ' : '★1 ') + watchName(kind); if (kind === 'all') return 'All channels'; return GROUPS[kind][2] + (s.groupNames[kind] ? ' · ' + s.groupNames[kind] : ''); }
 function radioByFreq() { const m = {}; for (const [ch, c] of Object.entries(curSet().channels)) if (+ch <= 99) (m[c.freq] = m[c.freq] || []).push(+ch); return m; }
@@ -4735,11 +4771,9 @@ function buildScanTab() {
   $('srBtn').onclick = () => { const d = $('srBox'); if (d.open) d.open = false; else { d.open = true; setTimeout(() => d.scrollIntoView({behavior: 'smooth', block: 'center'}), 60); } };
   $('scanOptBtn').onclick = () => { const d = $('scanOpts'); if (d.open) d.open = false; else openScanOpts(); };
   $('radioScanOpt').onclick = () => { document.querySelector('#tabs button[data-tab="mem"]').click(); setTimeout(openScanOpts, 120); };
-  $('scanStop').onclick = () => scanStop(); $('radioScanStop').onclick = () => (SC.running || (R.st.sc && R.st.sc !== '0')) ? scanStop() : scanStart(radioLastKind(), 'scan');
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && R.connected) scanStop(); });
-  $('scanSkip').onclick = scanSkip; $('scanHold').onclick = () => SC.holdUntil ? scanRelease() : scanHold();
+  // Start / Hold / Skip / Stop: one set of controls, the same on every tab (see renderScanCtls)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && R.connected) scanCtl('stop'); });
   $('actSort').onchange = renderScan; $('actFilter').onchange = renderScan;
-  $('scanGo').onclick = () => (SC.running && SC.kind === scanView) ? scanStop() : scanStart(scanView, $('scanMode').value);
   $('grpSuggest').onclick = suggestGroupNames;
   $('actClear').onclick = () => {
     if (true) { if (!confirm('Clear the recorded activity of the whole library?')) return; delete activity._pool; }
@@ -5812,11 +5846,13 @@ async function bcScan() {
     await cat.set('MD05', 80);
     for (const b of bands) {
       if (!alive()) break;
-      const chs = bcChannels(b), lv = BC.levels[b[0]] = [];
+      const chs = bcChannels(b), lv = BC.levels[b[0]] = []; BC.skipBand = false;
       for (const f of chs) {
         if (!alive()) break;
+        if (BC.skipBand) break;
         BC.cur = [b[0], f];
         await txPause(alive);
+        while (BC.held && alive()) await sleep(100);   // Hold
         await cat.set('FA' + pad(f * 1000, 9), 10);
         await sleep(bcPrefs.dwell);
         let v = -1; for (let k = 0; k < 2; k++) { const a = await cat.query('SM0', {quiet: true, timeout: 300}); if (a) { const n = parseInt(a.slice(3), 10); if (n >= 0) v = Math.max(v, n); } if (k === 0) await sleep(40); }
@@ -5828,7 +5864,7 @@ async function bcScan() {
       renderBcTable();
     }
   } finally {
-    const stopped = !alive(); BC.running = false; BC.cur = null; BC.dirty = true;
+    const stopped = !alive(); BC.running = false; BC.cur = null; BC.dirty = true; BC.held = false; BC.skipBand = false; renderScanCtls();
     // put the radio back as it was
     try {
       if (R.connected) {
@@ -5858,6 +5894,51 @@ function bcPick(b, lv) {
   }
   return n;
 }
+// ---------- scan controls: the same Start / Hold / Skip / Stop on every tab ----------
+// Whatever is scanning (the app's scan or search, the radio's own scan, the broadcast-band scan), Hold, Skip and Stop act on it.
+// Start starts the scan that belongs to the place you pressed it (stopping any other first).
+function scanNow() {
+  if (BC.running) return {what: 'bc', held: !!BC.held, skip: true, hold: true, skipTip: 'Skip the rest of this band'};
+  if (SC.running) { const mon = SC.mode === 'monitor'; return {what: SC.kind === 's:' ? 'search' : 'app', held: !!SC.holdUntil, skip: !mon, hold: !mon, skipTip: 'Move on to the next channel'}; }
+  if (R.connected && (RSB.paused || (R.st.sc && R.st.sc !== '0'))) return {what: 'radio', held: RSB.paused, skip: true, hold: true, skipTip: "Move the radio's scan past this frequency"};
+  return null;
+}
+const SCAN_START = {
+  main: {tip: () => 'Scan ' + listLabel(radioLastKind()) + ' (tick the groups above)', go: () => scanStart(radioLastKind(), 'scan')},
+  mem: {tip: () => 'Scan ' + listLabel(scanView) + ' (' + ($('scanMode').value === 'monitor' ? 'monitor' : 'stop on activity') + ')', go: () => scanStart(scanView, $('scanMode').value), ok: () => scanList(scanView).length > 0},
+  search: {tip: () => 'Search between the two frequencies', go: () => window.srStart && window.srStart()},
+  bc: {tip: () => 'Scan the ticked broadcast bands', go: () => bcScan()},
+  pms: null,   // the band ranges start from each pair's ▶ Scan on radio
+};
+const SCAN_MINE = {main: n => n.what === 'app' || n.what === 'radio', mem: n => n.what === 'app' || n.what === 'radio', search: n => n.what === 'search', bc: n => n.what === 'bc', pms: n => n.what === 'radio'};
+async function scanCtl(act, scope) {
+  const n = scanNow();
+  if (act === 'start') { const st = SCAN_START[scope]; if (!st) return; if (!R.connected) return act2(); if (n) await scanCtl('stop'); return st.go(); }
+  if (!n) return;
+  if (act === 'stop') { if (n.what === 'bc') return bcStop(); if (n.what === 'radio') return rsStop(); return scanStop(); }
+  if (act === 'hold') { if (n.what === 'bc') BC.held = !BC.held; else if (n.what === 'radio') await rsPause(); else if (SC.holdUntil) scanRelease(); else scanHold(); }
+  if (act === 'skip') { if (n.what === 'bc') { BC.skipBand = true; BC.held = false; } else if (n.what === 'radio') await rsSkip(); else scanSkip(); }
+  renderScanCtls(); if (typeof renderScanStatus === 'function') renderScanStatus(); if (n.what === 'bc') renderBcProg();
+}
+function act2() { return act(() => {}); }
+function renderScanCtls() {
+  const n = scanNow();
+  document.querySelectorAll('.sctl').forEach(box => {
+    const scope = box.dataset.scope, st = SCAN_START[scope];
+    if (!box.firstChild) {
+      box.innerHTML = (st ? '<button data-a="start" class="primary">▶ Start</button>' : '') + '<button data-a="hold">❚❚ Hold</button><button data-a="skip">⏭ Skip</button><button data-a="stop" class="danger">■ Stop</button>';
+      box.querySelectorAll('button').forEach(b => b.onclick = () => scanCtl(b.dataset.a, scope));
+    }
+    const q = a => box.querySelector(`[data-a="${a}"]`), mine = n && SCAN_MINE[scope](n);
+    if (st) { const b = q('start'); b.disabled = !R.connected || !!mine || (st.ok && !st.ok()); b.title = (n && !mine ? 'Stops the current scan, then: ' : '') + st.tip(); }
+    const h = q('hold'), sk = q('skip'), sp = q('stop');
+    h.disabled = !n || !n.hold; const ht = n && n.held ? '▶ Resume' : '❚❚ Hold'; if (h.textContent !== ht) h.textContent = ht;
+    h.title = n && n.held ? 'Carry on scanning' : 'Stay on this frequency';
+    sk.disabled = !n || !n.skip; sk.title = n ? n.skipTip : 'Move on';
+    sp.disabled = !n; sp.title = 'Stop ' + (!n ? 'the scan' : {bc: 'the broadcast scan', radio: "the radio's own scan", search: 'the search', app: 'the scan'}[n.what]) + ' (Esc)';
+  });
+}
+setInterval(renderScanCtls, 500);
 function bcStop() { if (BC.running) { BC.gen++; $('bcProg').textContent = 'Stopping…'; } }
 function bcEta() {
   const n = BC_BANDS.filter(b => bcPrefs.bands.includes(b[0])).reduce((k, b) => k + bcChannels(b).length, 0);
@@ -5867,7 +5948,7 @@ function renderBcProg(done, total, t0) {
   const p = $('bcProg');
   if (!BC.running) { p.textContent = 'Not scanning'; p.className = 'scanline'; return; }
   const left = done && total ? (Date.now() - t0) / done * (total - done) : 0;
-  p.textContent = BC.cur ? `Scanning ${BC.cur[0]} · ${BC.cur[1]} kHz · ${done || 0} of ${total || '…'} channels` + (left ? ` · about ${fmtDur(left)} left` : '') : 'Starting…';
+  p.textContent = BC.cur ? `${BC.held ? '❚❚ Held on' : 'Scanning'} ${BC.cur[0]} · ${BC.cur[1]} kHz · ${done || 0} of ${total || '…'} channels` + (left ? ` · about ${fmtDur(left)} left` : '') : 'Starting…';
   p.className = 'scanline busy';
 }
 // --- band graph: one panel per selected band, bars = S-meter per channel, stations marked
@@ -5949,7 +6030,6 @@ function buildBcTab() {
   $('bcAll').onclick = () => { bcPrefs.bands = BC_BANDS.map(b => b[0]); saveBcPrefs(); buildBcTab(); };
   $('bcNone').onclick = () => { bcPrefs.bands = []; saveBcPrefs(); buildBcTab(); };
   for (const [id, key] of [['bcMwStep', 'mwStep'], ['bcDwell', 'dwell'], ['bcThr', 'thr']]) { const e = $(id); e.value = String(bcPrefs[key]); e.onchange = () => { bcPrefs[key] = +e.value; saveBcPrefs(); bcEta(); BC.dirty = true; }; }
-  $('bcScan').onclick = bcScan; $('bcStop').onclick = bcStop;
   const fl = $('bcFilter'); fl.innerHTML = '<option value="all">All</option>' + BC_BANDS.map(b => `<option>${b[0]}</option>`).join(''); fl.value = bcPrefs.filter;
   fl.onchange = () => { bcPrefs.filter = fl.value; saveBcPrefs(); renderBcTable(); };
   $('bcSort').value = bcPrefs.sort; $('bcSort').onchange = e => { bcPrefs.sort = e.target.value; saveBcPrefs(); renderBcTable(); };
@@ -6359,7 +6439,7 @@ function rmState() {
   return {t: 'state', conn: R.connected, demo: !!R.demo, fa: s.fa, fb: s.fb, md: s.md, vm: s.vm, mc, tag: c ? (c.tag || '').trim() : '', sm: s.sm, sq: s.sq, ag: s.ag, rg: s.rg, pc: s.pc,
     po: s.rm5, swr: s.rm6, alc: s.rm4, mt: {s: approx('s', sLabel(s.sm)), po: s.rm5 != null ? approx('po', METERS[2].sh(s.rm5)) : null, swr: s.rm6 != null ? approx('swr', swrOf(s.rm6)) : null, alc: s.rm4 != null ? approx('alc', METERS[4].sh(s.rm4)) : null}, /* the same calibrated figures as on the computer */ lk: String(s.lk) === '1', split: s.ft === '1', rxOnly: !!(tf && !canTx(tf)), fn: rmFn(), tx: s.tx === '1',
     txBy: RM.txBy, allowTx: RM.allowTx && !!prefs.pttEnabled, audio: !!AU.nodes,
-    scan: SC.running ? {kind: String(SC.kind), label: listLabel(SC.kind), cur: SC.cur, name: SC.cur != null ? chName(SC.cur) + ' ' + (((curSet().channels[SC.cur] || pool.ch[SC.cur] || {}).tag) || '').trim() : '', state: SC.state} : (s.sc && s.sc !== '0' ? {kind: 'radio', label: 'Radio scan', cur: s.mc, state: 'radio'} : null)};
+    scan: SC.running ? {kind: String(SC.kind), label: listLabel(SC.kind), cur: SC.cur, name: SC.cur != null ? chName(SC.cur) + ' ' + (((curSet().channels[SC.cur] || pool.ch[SC.cur] || {}).tag) || '').trim() : '', state: SC.holdUntil ? 'held' : SC.state, held: !!SC.holdUntil, canHold: SC.mode !== 'monitor'} : BC.running ? {kind: 'bc', label: 'Broadcast band scan', name: BC.cur ? BC.cur[0] + ' ' + BC.cur[1] + ' kHz' : '…', state: BC.held ? 'held' : 'bc', held: !!BC.held, canHold: true} : ((s.sc && s.sc !== '0') || RSB.paused ? {kind: 'radio', label: RSB.pair ? 'Radio scan · band range P-' + RSB.pair : 'Radio scan', name: s.fa ? (s.fa / 1e6).toFixed(4) : '', cur: s.mc, state: RSB.paused ? 'held' : 'radio', held: RSB.paused, canHold: true} : null)};
 }
 // the radio's F-list tiles as the phone shows them: [id, label, value text, lit, not-used-in-this-mode, level slider or null]
 function rmFn() {
@@ -6390,7 +6470,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.5'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.6'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }
@@ -6419,8 +6499,9 @@ function rmOnPhone(id, m) {
     case 'mem': if (busyScan()) return; { const ch = +v; if (ch >= 1 && ch <= 99 && curSet().channels[ch]) act(() => recallChannel(ch)); } return;
     case 'vm': if (busyScan()) return; act(() => cat.set('VM')); return;
     case 'scan': { const k = String(v); const kinds = ['all', 'watch', 'watch2', '0', '1', '2', '3', '4']; if (!kinds.includes(k) && !/^g:[0-4](,[0-4])*$/.test(k)) return; scanStart(/^\d$/.test(k) ? +k : k, 'scan'); } return;
-    case 'scanStop': scanStop(); return;
-    case 'skip': if (SC.running) scanSkip(); return;
+    case 'scanStop': scanCtl('stop'); return;
+    case 'hold': scanCtl('hold'); return;
+    case 'skip': scanCtl('skip'); return;
     case 'sq': case 'ag': case 'rg': case 'pc': { const el = $({sq: 'slSQ', ag: 'slAG', rg: 'slRG', pc: 'slPC'}[a]), n = Math.round(+v); if (!el || isNaN(n)) return; el.value = Math.max(+el.min, Math.min(+el.max, n)); el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); } return;
     case 'fn': { const f = FN.find(x => x.id === v); if (!f) return;   // a tile of the radio's F list, exactly as if clicked on the computer
       if (f.id === 'mscan' && SC.running) { say('Stop the app\'s scan first', true); return; }
@@ -6530,5 +6611,6 @@ window.deck_cur = () => curSet().channels; window.deck_act = () => activity[acti
 window.deck_audio = () => AU; window.deck_sw = () => SW;
 window.deck_prof_name = () => profiles[activeProf] && profiles[activeProf].name; // for debugging / future modules
 </script>
+
 </body>
 </html>

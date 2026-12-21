@@ -4,6 +4,15 @@
 
 
 
+## 0.9.6 (21 December 2026)
+
+- One set of scan controls everywhere: ▶ Start · ❚❚ Hold (▶ Resume) · ⏭ Skip · ■ Stop, in the same order and style on the Radio tab, the scan panel on the Radio memories and Library tabs, frequency search, the Broadcast tab and the Band ranges panel.
+- Hold, Skip and Stop act on whatever is scanning (the app's scan or search, the radio's own scan, or the broadcast scan), whichever tab you press them on. Esc still stops any scan.
+- Hold now stops on the current channel straight away, even while the scan is moving through quiet channels (before, it only worked once the scan had stopped on activity).
+- The radio's own scan (▶ Scan on radio in Band ranges, or a scan started on the radio) can be held, resumed, skipped and stopped from the app.
+- Broadcast band scan gains Hold and Skip (Skip moves on to the next band).
+- Phone remote: adds ❚❚ Hold / ▶ Resume beside Skip and Stop, and shows the radio's own scan and the broadcast scan.
+
 ## 0.9.5 (21 December 2026)
 
 - Auto boost (Audio tab, EQ row): lifts quiet stations, such as a repeater with low audio, towards the level of the others, up to +18 dB. It only boosts, holds between overs so the noise isn't lifted, and sits before the limiter so it can't clip.

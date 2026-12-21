@@ -232,7 +232,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         <div id="scanState"><span class="pd"></span><span id="scanStateT">Not scanning</span></div>
         <div id="scanName">—</div>
         <div id="scanList"></div>
-        <div class="r" style="margin-top:12px" id="scanCtl"><button id="skip" class="big" style="flex:1">Skip ▶</button><button id="stop" class="big stop" style="flex:1">Stop</button></div>
+        <div class="r" style="margin-top:12px" id="scanCtl"><button id="hold" class="big" style="flex:1">❚❚ Hold</button><button id="skip" class="big" style="flex:1">⏭ Skip</button><button id="stop" class="big stop" style="flex:1">■ Stop</button></div>
       </div>
       <div class="card"><h3>Scan a group</h3><div class="grid sgrid" id="scanBtns"></div></div>
       <div class="card"><h3>Busiest channels<span class="sp"></span><span class="muted" style="text-transform:none;letter-spacing:0">from scan history</span></h3><div id="busy"></div></div>
@@ -407,8 +407,9 @@ function renderState(s) {
   if (!s.allowTx && S.micOn) micOff();
   // scan
   const sc = s.scan, st = $('scanState');
-  st.className = sc ? (sc.state === 'conversation' || sc.state === 'busy' || sc.state === 'hold' ? 'hold' : 'run') : '';
-  $('scanStateT').textContent = sc ? (sc.state === 'conversation' ? 'Holding — voice' : sc.state === 'busy' ? 'Stopped on a signal' : 'Scanning') : 'Not scanning';
+  st.className = sc ? (sc.held || sc.state === 'conversation' || sc.state === 'busy' || sc.state === 'hold' ? 'hold' : 'run') : '';
+  $('hold').textContent = sc && sc.held ? '▶ Resume' : '❚❚ Hold'; $('hold').disabled = !sc || sc.canHold === false;
+  $('scanStateT').textContent = sc ? (sc.held ? 'Held' : sc.state === 'conversation' ? 'Holding — voice' : sc.state === 'busy' ? 'Stopped on a signal' : 'Scanning') : 'Not scanning';
   $('scanName').textContent = sc ? (sc.name || '…') : (s.tag || fmt(s.fa));
   $('scanList').textContent = sc ? sc.label : 'Tap a group below to start';
   $('scanCtl').classList.toggle('hidden', !sc);
@@ -572,7 +573,7 @@ function renderBusy() {
     : '<p class="muted">No activity recorded yet. Let a scan run for a while.</p>';
   $('busy').querySelectorAll('.busyrow').forEach(r => r.onclick = () => { if (S.st.scan) return note('Stop the scan first', true); cmd('mem', +r.dataset.ch); });
 }
-$('stop').onclick = () => { cmd('scanStop'); buzz(20); }; $('skip').onclick = () => { cmd('skip'); buzz(); };
+$('stop').onclick = () => { cmd('scanStop'); buzz(20); }; $('skip').onclick = () => { cmd('skip'); buzz(); }; $('hold').onclick = () => { cmd('hold'); buzz(); };
 // the header shrinks while you scroll down a page, so the controls get the room
 addEventListener('scroll', () => $('hdr').classList.toggle('compact', scrollY > 60), {passive: true});
 // ---------- pages
