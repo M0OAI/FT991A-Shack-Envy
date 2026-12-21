@@ -4,6 +4,12 @@
 
 
 
+## 0.9.7 (21 December 2026)
+
+- Noise reduction (Audio tab, NR): a DNR-style noise reduction for the sound played and recorded in the app, which also works in FM, where the radio has no DNR. Off, auto in FM, or always on, with a level from 1 (gentle) to 15 (strong) and a readout of how much is being turned down. It learns the steady hiss from the gaps in speech. It is in a separate file, nr-worklet.js, and needs the app to be started with the launcher.
+- 🔊 Test sound (Audio tab, next to Audio check): plays three beeps through the device chosen in To, to tell a speaker problem from a radio-audio problem. It restarts the app's sound if the browser had paused it.
+- Audio check now also lists the audio outputs, the one chosen in To, and whether the app's sound output is running, muted or paused.
+
 ## 0.9.6 (21 December 2026)
 
 - One set of scan controls everywhere: ▶ Start · ❚❚ Hold (▶ Resume) · ⏭ Skip · ■ Stop, in the same order and style on the Radio tab, the scan panel on the Radio memories and Library tabs, frequency search, the Broadcast tab and the Band ranges panel.

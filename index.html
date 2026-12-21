@@ -256,7 +256,7 @@ dialog::backdrop{background:#000a}
 
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.6"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.6</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.7"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.7</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -445,7 +445,7 @@ dialog::backdrop{background:#000a}
     <div id="audRecInfo" class="small muted" style="display:none;margin-top:6px"></div>
     <div class="autogrid" style="margin-top:10px">
       <div>
-        <div class="row small"><label style="width:70px">From</label><select id="audIn" style="flex:1"></select><button id="audRefresh" title="Ask for audio access again and reload the list of devices">↻ Devices</button><button id="audCheck" title="Show what Chrome is giving the app">Audio check</button></div>
+        <div class="row small"><label style="width:70px">From</label><select id="audIn" style="flex:1"></select><button id="audRefresh" title="Ask for audio access again and reload the list of devices">↻ Devices</button><button id="audCheck" title="Show what Chrome is giving the app">Audio check</button><button id="audTest" title="Plays three short beeps through the device chosen in To, at the app's volume. If you hear them, the computer's side of the sound is working.">🔊 Test sound</button></div>
         <pre id="audReport" class="small" style="display:none;white-space:pre-wrap;background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:8px;margin:6px 0;font-family:var(--mono)"></pre>
         <div id="audDiag" class="small warn-t" style="display:none;margin:6px 0 2px"></div>
         <div class="row small" id="audOutRow" style="margin-top:6px"><label style="width:70px">To</label><select id="audOut" style="flex:1"></select></div>
@@ -458,6 +458,8 @@ dialog::backdrop{background:#000a}
           <button id="audTail" title="FM: mutes the burst of noise when a station drops and the squelch closes (and any open-squelch hiss). Adds a quarter-second delay to the audio while on. Only works in FM modes.">Squelch tail <span class="small muted">FM</span></button>
           <button id="audMute">Mute</button>
         </div>
+        <div class="row small" style="margin:2px 0 6px"><b class="muted" style="letter-spacing:1px">NR</b><select id="audNr" title="Noise reduction, like the radio's DNR (which the radio doesn't offer in FM): turns down steady hiss and leaves speech. Works on the sound played and recorded here."><option value="off">Noise reduction off</option><option value="fm">Noise reduction: auto in FM</option><option value="on">Noise reduction: always on</option></select><span id="audNrO" class="muted mono"></span></div>
+        <div class="slider"><label>NR level</label><input type="range" id="audNrLvl" min="1" max="15" title="1 = gentle, 15 = strong (stronger can sound watery)"><output id="audNrLvlO"></output></div>
         <div class="slider"><label>NB level</label><input type="range" id="audNbLvl" min="1" max="10"><output id="audNbLvlO"></output></div>
         <div class="slider"><label>Hiss cut</label><input type="range" id="audHissHz" min="2000" max="5000" step="100"><output id="audHissHzO"></output></div>
         <div class="row small" style="margin-top:10px"><b class="muted" style="letter-spacing:1px">EQ</b><button id="audEqOn">EQ on</button><select id="audEqPreset"></select><button id="audEqFlat">Flat</button><button id="audBoost" title="Lifts quiet stations (e.g. a repeater with low audio) towards the level of the others, up to +18 dB. It only boosts, never cuts, and holds its level between overs so it doesn't pump up the noise.">Auto boost</button><span id="audBoostO" class="muted mono"></span></div>
@@ -4801,7 +4803,7 @@ function buildScanTab() {
 const AU = {ctx: null, stream: null, nodes: null, rec: null, recChunks: [], raf: 0, blanks: 0};
 const EQ_BANDS = [['Bass', 'lowshelf', 200], ['Low mid', 'peaking', 500], ['Mid', 'peaking', 1200], ['Presence', 'peaking', 2500], ['Treble', 'highshelf', 4000]];
 const EQ_PRESETS = {Flat: [0, 0, 0, 0, 0], 'Voice clarity': [-6, -2, 2, 5, 1], 'Airband AM': [-8, -3, 3, 6, -2], 'FM repeater': [-4, 0, 2, 3, -4], 'SSB': [-3, 1, 3, 4, -3], 'Less hiss': [0, 0, 0, -3, -9], 'Bass cut': [-10, -4, 0, 0, 0]};
-let audPrefs = Object.assign({eq: [0, 0, 0, 0, 0], eqOn: true, device: '', sink: '', vol: 70, nb: true, nbLevel: 5, ctcss: true, hiss: false, hissHz: 3000, mute: false, tail: false, recMode: 'sq', recHang: 2, boost: false}, Store.get('audPrefs', {}));
+let audPrefs = Object.assign({eq: [0, 0, 0, 0, 0], eqOn: true, device: '', sink: '', vol: 70, nb: true, nbLevel: 5, ctcss: true, hiss: false, hissHz: 3000, nr: 'off', nrLevel: 6, mute: false, tail: false, recMode: 'sq', recHang: 2, boost: false}, Store.get('audPrefs', {}));
 const saveAud = () => Store.set('audPrefs', audPrefs);
 function audDiag(msg) { const e = $('audDiag'); if (!e) return; e.textContent = msg || ''; e.style.display = msg ? '' : 'none'; }
 async function askAudioPermission() {
@@ -4859,19 +4861,23 @@ async function audioStart() {
   } catch (e) { return toast('Could not open the audio input: ' + e.message, true); }
   const ctx = AU.ctx = new AudioContext({latencyHint: 'interactive'});
   let workletOk = false;
-  if (/^https?:/.test(location.protocol)) { try { await ctx.audioWorklet.addModule('nb-worklet.js'); workletOk = true; } catch (e) { /* fall back to the built-in blanker */ } }
+  let nrOk = false;
+  if (/^https?:/.test(location.protocol)) { try { await ctx.audioWorklet.addModule('nb-worklet.js'); workletOk = true; } catch (e) { /* fall back to the built-in blanker */ }
+    try { await ctx.audioWorklet.addModule('nr-worklet.js'); nrOk = true; } catch (e) { /* noise reduction needs the helper */ } }
   const src = ctx.createMediaStreamSource(AU.stream);
   const hp1 = Object.assign(ctx.createBiquadFilter(), {type: 'highpass'}), hp2 = Object.assign(ctx.createBiquadFilter(), {type: 'highpass'});
   const lp1 = Object.assign(ctx.createBiquadFilter(), {type: 'lowpass'}), lp2 = Object.assign(ctx.createBiquadFilter(), {type: 'lowpass'});
   const nb = workletOk ? new AudioWorkletNode(ctx, 'noise-blanker', {outputChannelCount: [1]}) : scriptBlanker(ctx);
   if (workletOk) nb.port.onmessage = e => { AU.blanks = e.data; };
+  const nr = nrOk ? new AudioWorkletNode(ctx, 'noise-reduction', {outputChannelCount: [1]}) : null;   // like the radio's DNR
+  if (nr) nr.port.onmessage = e => { AU.nrCut = e.data; };
   const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.3;
   const recDest = ctx.createMediaStreamDestination();
   const eq = EQ_BANDS.map(([, type, f]) => Object.assign(ctx.createBiquadFilter(), {type}, {}));
   EQ_BANDS.forEach(([, , f], i) => { eq[i].frequency.value = f; eq[i].Q.value = 0.9; });
   const limiter = ctx.createDynamicsCompressor();   // stops EQ boosts from clipping
   limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.1;
-  let chain = src.connect(nb).connect(hp1).connect(hp2).connect(lp1).connect(lp2);
+  let chain = (nr ? src.connect(nb).connect(nr) : src.connect(nb)).connect(hp1).connect(hp2).connect(lp1).connect(lp2);
   for (const e of eq) chain = chain.connect(e);
   // squelch-tail eliminator: the audio runs through a short delay; a detector listening ahead of it (before the filters,
   // so it sees the full noise spectrum) closes this gate just before a noise burst reaches the speaker
@@ -4889,7 +4895,7 @@ async function audioStart() {
   try { const cwp = ctx.createScriptProcessor(1024, 1, 1), cz = ctx.createGain(); cz.gain.value = 0; cwp.onaudioprocess = ev => cwFeed(ev.inputBuffer.getChannelData(0)); src.connect(cwp).connect(cz).connect(ctx.destination);   // raw radio audio: the noise blanker, filters and EQ can only distort the keying
     const old = CW.dec; CW.dec = new CwDecoder(ctx.sampleRate); if (old) CW.dec.text = old.text; cwPitchApply(); } catch (e) {}
   try { const clk = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; clk.onaudioprocess = () => speechTick(); det.connect(clk).connect(z).connect(ctx.destination); AU.clk = clk; } catch (e) {}
-  AU.nodes = {src, nb, hp1, hp2, lp1, lp2, eq, limiter, boost, gain, an, recDest, recDelay, det, tailDelay, tailGate, tailDet, clk: AU.clk};
+  AU.nodes = {src, nb, nr, hp1, hp2, lp1, lp2, eq, limiter, boost, gain, an, recDest, recDelay, det, tailDelay, tailGate, tailDet, clk: AU.clk};
   clearInterval(TL.timer); TL.timer = setInterval(tailTick, 20); clearInterval(SD.timer); SD.timer = setInterval(speechTick, 50); clearInterval(AU.boostTimer); AU.boostG = 1; AU.boostTimer = setInterval(boostTick, 50);
   if ($('audOut').value && ctx.setSinkId) ctx.setSinkId($('audOut').value).catch(() => {});
   { const tl = AU.stream.getAudioTracks()[0].label || ''; AU.isRadio = RADIO_RE.test(tl); }
@@ -4919,6 +4925,30 @@ function scriptBlanker(ctx) {
   return node;
 }
 let audChecking = false;
+// Test sound: three beeps through the "To" device, so you can tell a speaker problem from a radio-audio problem.
+async function audTestSound() {
+  const btn = $('audTest'); btn.disabled = true;
+  const outSel = $('audOut'), dev = outSel && outSel.value ? (outSel.selectedOptions[0] || {}).text : 'the default output';
+  const notes = [];
+  if (AU.ctx && AU.ctx.state !== 'running') { try { await AU.ctx.resume(); notes.push('the app\'s sound was paused by the browser and has been restarted'); } catch (e) {} }
+  let ctx;
+  try {
+    ctx = new AudioContext();
+    if (outSel && outSel.value && ctx.setSinkId) { try { await ctx.setSinkId(outSel.value); } catch (e) { notes.push('could not use ' + dev + ' (' + e.message + '), so the beeps went to the default output'); } }
+    if (ctx.state !== 'running') await ctx.resume();
+    const vol = audPrefs.vol / 100, g = ctx.createGain(); g.connect(ctx.destination);
+    [600, 800, 1000].forEach((f, i) => { const o = ctx.createOscillator(), e = ctx.createGain(), t = ctx.currentTime + 0.05 + i * 0.35;
+      o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.35 * Math.max(vol, 0.3), t + 0.02); e.gain.setValueAtTime(0.35 * Math.max(vol, 0.3), t + 0.22); e.gain.linearRampToValueAtTime(0, t + 0.25);
+      o.connect(e).connect(g); o.start(t); o.stop(t + 0.3); });
+    if (audPrefs.mute) notes.push('Mute is on in the app (the test plays anyway)');
+    if (audPrefs.vol < 15) notes.push('the app Volume is very low (' + audPrefs.vol + '%)');
+    toast(`🔊 Three beeps sent to ${dev}${notes.length ? ' — ' + notes.join('; ') : ''}. Heard nothing? Check the To device, the Windows volume mixer (Chrome/Edge not muted) and that the browser tab isn't muted.`);
+    const rep = $('audReport');
+    if (rep && rep.style.display !== 'none') rep.textContent += `\n${'Test sound'.padEnd(22)}three beeps sent to ${dev}, output ${ctx.state}${notes.length ? '\n' + ''.padEnd(22) + notes.join('; ') : ''}`;
+    await sleep(1300);
+  } catch (e) { toast('Could not play the test sound: ' + e.message, true); }
+  finally { try { ctx && ctx.close(); } catch (e) {} btn.disabled = false; }
+}
 async function audioCheck() {
   const rep = $('audReport'), btn = $('audCheck');
   if (audChecking) return;                                   // one check at a time
@@ -4934,6 +4964,10 @@ async function audioCheck() {
     let ds = []; try { ds = await navigator.mediaDevices.enumerateDevices(); } catch (e) { line('Device list', 'error ' + e.message); }
     const ins = ds.filter(d => d.kind === 'audioinput');
     line('Audio inputs', ins.length + ' — ' + (ins.map(d => d.label || '(name hidden)').join(' | ') || 'none'));
+    const outs = ds.filter(d => d.kind === 'audiooutput'), osel = $('audOut') && $('audOut').value;
+    line('Audio outputs', outs.length + ' — ' + (outs.map(d => d.label || '(name hidden)').join(' | ') || 'none'));
+    line('Chosen in To', osel ? ((outs.find(d => d.deviceId === osel) || {}).label || '(not found: unplugged?)') : 'default output');
+    if (AU.ctx) line('App sound output', AU.ctx.state + (AU.ctx.state !== 'running' ? '  (paused by the browser: click Stop audio, then Start audio)' : '') + (audPrefs.mute ? ', MUTE on' : '') + ', volume ' + audPrefs.vol + '%');
     const sel = ins.find(d => d.deviceId === $('audIn').value);
     line('Chosen in From', sel ? sel.label : '(none chosen)');
     if (AU.nodes && AU.ctx && AU.stream) {
@@ -5002,7 +5036,17 @@ function tailTick() {
 }
 // Auto boost: follows the level of what's being heard (after the EQ) and lifts quiet audio towards -20 dBFS, at most +18 dB.
 // It goes up slowly and down quickly, and holds between overs (when the audio is near silence) so noise isn't lifted.
+function nrWanted() { return audPrefs.nr === 'on' || (audPrefs.nr === 'fm' && FM_MODES.has(R.st.md || '')); }
+function nrApply(force) {
+  const n = AU.nodes; const o = $('audNrO');
+  if (!n || !n.nr) { if (o) o.textContent = audPrefs.nr !== 'off' && AU.ctx ? 'needs the helper (start with the launcher)' : ''; return; }
+  const on = nrWanted(), t = AU.ctx.currentTime;
+  if (force || on !== AU.nrOn) { n.nr.parameters.get('enabled').setValueAtTime(on ? 1 : 0, t); AU.nrOn = on; }
+  n.nr.parameters.get('level').setValueAtTime(audPrefs.nrLevel || 6, t);
+  if (o) o.textContent = !on ? (audPrefs.nr === 'fm' ? 'waiting for FM' : '') : 'on · ' + (AU.nrCut != null ? AU.nrCut + '% of the spectrum turned down' : '…');
+}
 function boostTick() {
+  try { nrApply(false); } catch (e) {}
   const n = AU.nodes; if (!n || !n.boost) return; const t = AU.ctx.currentTime;
   if (!audPrefs.boost) { if (AU.boostG !== 1) { AU.boostG = 1; n.boost.gain.setTargetAtTime(1, t, 0.05); } const o = $('audBoost' + 'O'); if (o) o.textContent = ''; return; }
   const b = AU.boostBuf || (AU.boostBuf = new Float32Array(n.det.fftSize)); n.det.getFloatTimeDomainData(b);
@@ -5015,6 +5059,7 @@ function boostTick() {
   const o = $('audBoostO'); if (o) o.textContent = AU.boostG > 1.06 ? '+' + (20 * Math.log10(AU.boostG)).toFixed(0) + ' dB' : '';
 }
 function applyAudio() {
+  try { nrApply(true); } catch (e) {}
   const n = AU.nodes; if (!n) return; const t = AU.ctx.currentTime;
   n.nb.parameters.get('enabled').setValueAtTime(audPrefs.nb ? 1 : 0, t);
   n.nb.parameters.get('threshold').setValueAtTime(18 - 1.4 * audPrefs.nbLevel, t);   // level 1..10: gentle (16x) .. aggressive (4x)
@@ -5167,7 +5212,7 @@ function buildAudio() {
   const bindChk = (id, key) => { const e = $(id); e.classList.toggle('on', !!audPrefs[key]); e.onclick = () => { audPrefs[key] = !audPrefs[key]; e.classList.toggle('on', audPrefs[key]); saveAud(); applyAudio(); }; };
   bindChk('audNbBtn', 'nb'); bindChk('audCtcss', 'ctcss'); bindChk('audHiss', 'hiss'); bindChk('audMute', 'mute'); bindChk('audTail', 'tail');
   const sl = (id, key, fmt) => { const e = $(id); e.value = audPrefs[key]; $(id + 'O').textContent = fmt(audPrefs[key]); e.oninput = () => { audPrefs[key] = +e.value; $(id + 'O').textContent = fmt(+e.value); applyAudio(); }; e.onchange = saveAud; };
-  sl('audVol', 'vol', v => v); sl('audNbLvl', 'nbLevel', v => v); sl('audHissHz', 'hissHz', v => (v / 1000).toFixed(1) + 'k');
+  sl('audVol', 'vol', v => v); sl('audNbLvl', 'nbLevel', v => v); sl('audNrLvl', 'nrLevel', v => v); sl('audHissHz', 'hissHz', v => (v / 1000).toFixed(1) + 'k');
   $('audStart').onclick = () => AU.ctx ? audioStop() : audioStart().catch(e => { toast('Audio could not start: ' + (e.message || e), true); audioStop(); });
   $('audRec').onclick = audioRecord;
   $('audRecMode').value = audPrefs.recMode; $('audRecMode').onchange = e => { audPrefs.recMode = e.target.value; Store.set('audPrefs', audPrefs); };
@@ -5188,11 +5233,13 @@ function buildAudio() {
   const match = Object.entries(EQ_PRESETS).find(([, v]) => v.every((x, i) => x === audPrefs.eq[i])); ps.value = match ? match[0] : '';
   ps.onchange = () => { if (ps.value) setEq(EQ_PRESETS[ps.value]); };
   $('audEqFlat').onclick = () => { setEq(EQ_PRESETS.Flat); ps.value = 'Flat'; };
+  { const s = $('audNr'); s.value = audPrefs.nr || 'off'; s.onchange = () => { audPrefs.nr = s.value; saveAud(); nrApply(true); }; }
   const bo = $('audBoost'); bo.classList.toggle('on', !!audPrefs.boost); bo.onclick = () => { audPrefs.boost = !audPrefs.boost; bo.classList.toggle('on', audPrefs.boost); saveAud(); boostTick(); toast(audPrefs.boost ? 'Auto boost on: quiet stations are lifted up to +18 dB' : 'Auto boost off'); };
   const eqOn = $('audEqOn'); eqOn.classList.toggle('on', audPrefs.eqOn); eqOn.onclick = () => { audPrefs.eqOn = !audPrefs.eqOn; eqOn.classList.toggle('on', audPrefs.eqOn); saveAud(); applyAudio(); };
   $('audCheck').onclick = audioCheck;
   $('audRefresh').onclick = () => askAudioPermission().then(r => toast(r.radio ? 'Found the radio: ' + r.radio.label : 'Device list refreshed')).catch(() => {});
   $('audIn').onchange = () => { audPrefs.device = AU.manualIn = $('audIn').value; if (!RADIO_RE.test(($('audIn').selectedOptions[0] || {}).text || '')) toast('Receive audio is now coming from a device that isn\'t the radio (until you reload). The radio is "USB Audio CODEC".', true); saveAud(); if (AU.ctx) { audioStop(); audioStart(); } };
+  $('audTest').onclick = audTestSound;
   $('audOut').onchange = () => { if (RADIO_RE.test(($('audOut').selectedOptions[0] || {}).text || '')) toast('That output is the radio\'s own sound card: receive audio would go back into the radio\'s transmit input. Choose your speakers or headphones.', true); audPrefs.sink = $('audOut').value; saveAud(); if (AU.ctx && AU.ctx.setSinkId) AU.ctx.setSinkId(audPrefs.sink).catch(e => toast('Could not switch output: ' + e.message, true)); };
   if (navigator.mediaDevices) { fillAudioSelects().catch(() => {}); navigator.mediaDevices.addEventListener('devicechange', () => fillAudioSelects().catch(() => {})); }
 }
@@ -6470,7 +6517,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.6'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.7'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }
