@@ -254,7 +254,7 @@ dialog::backdrop{background:#000a}
 <body>
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.3"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.3</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.4"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.4</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -504,6 +504,11 @@ dialog::backdrop{background:#000a}
     <div class="progress" id="memProg"><i></i></div>
     <div id="leftovers" class="card" style="display:none;margin:10px 0 0;background:var(--chgbg);border-color:var(--warn)"></div>
     <div class="hint" id="memStatus">Read the radio's memories into a set, edit them here, then write back. Keep as many sets as you like (home, portable, holiday) and load whichever you need.</div>
+      <details id="pmsCard" style="margin-top:10px"><summary style="cursor:pointer"><b>Band ranges (PMS)</b> <span class="small muted">· the radio's 9 band-edge pairs P-1 to P-9: limit tuning and scanning on the radio itself, even without the app</span></summary>
+    <div class="hint" style="margin-top:6px">Each pair holds a lower and upper edge. On the radio: recall P-nL or P-nU in memory mode and turn the dial; tuning and scanning then stay inside that range until you press V/M. Both edges must be in the same band. Changes are marked to write like any memory.</div>
+    <div class="row" style="margin:8px 0;gap:8px"><button id="pmsFillTx" title="Put your transmit ranges (App tab) into the empty pairs, so the radio keeps manual tuning inside your licence limits">Fill empty pairs with my transmit ranges</button><button id="pmsWrite" class="primary">Write band ranges → radio</button><span id="pmsNote" class="small muted"></span></div>
+    <table class="tbl" id="pmsTable" style="width:100%"><thead><tr><th style="width:42px">Pair</th><th style="width:150px">Name</th><th style="width:120px">Low MHz</th><th style="width:120px">High MHz</th><th style="width:96px">Mode</th><th style="width:170px">Fill from</th><th>Check</th><th style="width:150px"></th></tr></thead><tbody></tbody></table>
+      </details>
       <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Repeater shift per band (menus 080–083) and memory groups (menu 034)</summary>
     <div class="row" id="rptRow"></div>
     <div class="row" style="margin-top:10px"><span class="small">Memory groups (menu 034 MEM GROUP)</span><button id="btnMemGrp">—</button><span class="small muted">When on, the radio splits memories into groups 01–19, 20–39, 40–59, 60–79, 80–99.</span></div>
@@ -1581,8 +1586,21 @@ function buildRadioUI() {
   $('btnGo').onclick = () => setFreqText($('freqEntry').value);
   $('freqEntry').onkeydown = e => { if (e.key === 'Enter') setFreqText(e.target.value); };
   holdRepeat($('stepUp'), n => R.st.vm === '1' ? (n % 4 === 0 && memStep(1)) : tune(+$('stepSel').value * (n > 30 ? 5 : 1))); holdRepeat($('stepDn'), n => R.st.vm === '1' ? (n % 4 === 0 && memStep(-1)) : tune(-$('stepSel').value * (n > 30 ? 5 : 1)));   // hold to keep tuning; after ~3 s it goes 5× faster
-  $('btnAB').onclick = () => txBlocked() || act(() => cat.set('AB'));
-  $('btnSwap').onclick = () => txBlocked() || act(() => cat.set('SV'));
+  // A→B and A⇄B: read VFO-B back straight away so the app shows the result, and say if the radio didn't do it
+  const readAB = async () => { const a = await cat.query('FA'), b = await cat.query('FB'); const fa = a ? +a.slice(2, 11) : null, fb = b ? +b.slice(2, 11) : null; if (fb) R.st.fb = fb; await cat.query('IF'); render(); return {fa: fa || R.st.fa, fb}; };
+  $('btnAB').onclick = () => txBlocked() || act(async () => {
+    const want = R.st.fa;
+    await cat.set('AB', 80); let r = await readAB();
+    if (r.fb !== want && want) { await cat.set('FB' + pad(want, 9), 60); r = await readAB(); }   // e.g. in memory mode: put the frequency on VFO-B directly
+    toast(r.fb === want ? `Copied to VFO-B: ${(want / 1e6).toFixed(5)} MHz` : "The radio didn't copy to VFO-B", r.fb !== want);
+  });
+  $('btnSwap').onclick = () => txBlocked() || act(async () => {
+    if (R.st.vm && R.st.vm !== '0') return toast('A⇄B works in VFO mode: press V/M first', true);
+    const a0 = R.st.fa, b0 = R.st.fb;
+    await cat.set('SV', 80); const r = await readAB();
+    const ok = r.fb === a0 && (!b0 || r.fa === b0);
+    toast(ok ? `Swapped: VFO-A ${(r.fa / 1e6).toFixed(5)}, VFO-B ${(r.fb / 1e6).toFixed(5)} MHz` : "The radio didn't swap the VFOs", !ok);
+  });
   $('btnSplit').onclick = () => act(async () => {
     const on = R.st.ft === '1';
     if (!on) { const i = await radioIF(); if (i && i.vm !== '0') return toast('Split works on the VFOs: press V/M to go to VFO mode first, then Split', true); }
@@ -2238,7 +2256,70 @@ function memOrderList(g, chs) {
   const cmp = {quiet: (a, b) => A(a).pct - A(b).pct || A(a).hits - A(b).hits, busy: (a, b) => A(b).pct - A(a).pct || A(b).hits - A(a).hits, last: (a, b) => (A(a).last || 0) - (A(b).last || 0)}[ord];
   return list.sort((a, b) => rank(a) - rank(b) || (rank(a) >= 2 ? a - b : cmp(a, b) || a - b));
 }
+// ---- Band ranges: the PMS pairs P-1L/P-1U … P-9L/P-9U are memory channels 100–117 ----
+const PMS_PRESETS = [
+  ['2 m FM simplex', 145.2125, 145.5875, '4'], ['2 m repeater outputs', 145.6, 145.7875, '4'], ['2 m SSB / CW', 144.05, 144.4, '2'],
+  ['70 cm FM simplex', 433.4, 433.6, '4'], ['70 cm repeater outputs', 430.0, 431.0, '4'], ['6 m FM', 51.41, 51.59, '4'],
+  ['PMR446 (listen)', 446.00625, 446.19375, 'B'], ['Marine VHF (listen)', 156.0, 162.025, '4'],
+  ['20 m SSB', 14.1, 14.35, '2'], ['40 m SSB', 7.06, 7.2, '1'], ['80 m SSB', 3.6, 3.8, '1']];
+const pmsCh = n => [98 + 2 * n, 99 + 2 * n];                     // pair 1 = channels 100 (L) and 101 (U)
+const pmsModeFor = mhz => mhz < 10 ? '1' : mhz < 30 ? '2' : '4';
+function pmsSet(n, name, lo, hi, md) {
+  const [L, U] = pmsCh(n), tag = (name || '').replace(/;/g, '').slice(0, 12);
+  const mk = f => ({freq: Math.round(f * 1e6), mode: md, tag, shift: 0, toneMode: 0, tone: 8, dcs: 0});
+  setSlot(L, mk(lo)); setSlot(U, mk(hi));
+}
+function pmsCheck(c1, c2) {
+  if (!c1 && !c2) return '';
+  if (!c1 || !c2) return '⚠ both edges needed';
+  if (c1.freq >= c2.freq) return '⚠ low must be below high';
+  const b1 = bandInfo(c1.freq).name, b2 = bandInfo(c2.freq - 1).name;   // an upper edge exactly on the band's top still counts
+  if (b1 !== b2) return `⚠ edges in different bands (${b1} / ${b2})`;
+  return '✓ ' + b1 + ' · ' + ((c2.freq - c1.freq) / 1e3).toLocaleString() + ' kHz wide';
+}
+function renderPms() {
+  const tb = document.querySelector('#pmsTable tbody'); if (!tb) return;
+  const chs = curSet().channels || {}; tb.innerHTML = ''; let dirty = 0;
+  for (let n = 1; n <= 9; n++) {
+    const [L, U] = pmsCh(n), a = chs[L], b = chs[U]; if ((a && a.dirty) || (b && b.dirty)) dirty++;
+    const tr = document.createElement('tr'); if ((a && a.dirty) || (b && b.dirty)) tr.className = 'dirty';
+    const td = el => { const t = document.createElement('td'); if (typeof el === 'string') t.textContent = el; else t.appendChild(el); tr.appendChild(t); return t; };
+    td('P-' + n);
+    const nm = Object.assign(document.createElement('input'), {value: (a || b || {}).tag || '', maxLength: 12, placeholder: 'name'}); nm.style.width = '100%';
+    const lo = Object.assign(document.createElement('input'), {type: 'number', step: '0.0001', value: a ? (a.freq / 1e6).toFixed(5) : '', placeholder: 'low'}); lo.style.width = '110px';
+    const hi = Object.assign(document.createElement('input'), {type: 'number', step: '0.0001', value: b ? (b.freq / 1e6).toFixed(5) : '', placeholder: 'high'}); hi.style.width = '110px';
+    const md = document.createElement('select'); MODES.forEach(([c, l]) => md.add(new Option(l, c))); md.value = (a || b || {}).mode || '4';
+    const pre = document.createElement('select'); pre.add(new Option('—', '')); PMS_PRESETS.forEach((x, i) => pre.add(new Option(x[0], 'p' + i))); txRanges().forEach(([l, h], i) => pre.add(new Option(`My TX range ${l}–${h}`, 't' + i)));
+    const save = () => { const l = parseFloat(lo.value), h = parseFloat(hi.value); if (!(l > 0) || !(h > 0)) { if (!lo.value && !hi.value && (a || b)) { setSlot(L, null); setSlot(U, null); } else return renderPmsNote('Enter both edges in MHz'); } else pmsSet(n, nm.value, l, h, md.value); saveSets(); renderMem(); };
+    [nm, lo, hi, md].forEach(e => e.onchange = save);
+    pre.onchange = () => { const v = pre.value; if (!v) return; if (v[0] === 'p') { const x = PMS_PRESETS[+v.slice(1)]; pmsSet(n, x[0], x[1], x[2], x[3]); } else { const [l, h] = txRanges()[+v.slice(1)]; pmsSet(n, 'TX ' + bandInfo(l * 1e6).name, l, h, pmsModeFor(l)); } saveSets(); renderMem(); };
+    td(nm); td(lo); td(hi); td(md); td(pre);
+    const chk = pmsCheck(a, b); td(chk).className = 'small ' + (chk[0] === '⚠' ? 'bad-t' : 'muted');
+    const btns = document.createElement('div'); btns.className = 'row'; btns.style.cssText = 'gap:4px;flex-wrap:nowrap';
+    const sc = Object.assign(document.createElement('button'), {textContent: '▶ Scan on radio', title: "Recall this pair and start the radio's own scan inside the range (still being tried on real radios)"}); sc.onclick = () => pmsScan(n);
+    sc.disabled = !(a && b && chk[0] === '✓');
+    const clr = Object.assign(document.createElement('button'), {textContent: '×', title: 'Clear this pair'}); clr.onclick = () => { setSlot(L, null); setSlot(U, null); saveSets(); renderMem(); };
+    sc.style.whiteSpace = 'nowrap'; btns.append(sc, clr); td(btns); tb.appendChild(tr);
+  }
+  renderPmsNote(dirty ? `${dirty} pair(s) not written to the radio yet` : '');
+}
+function renderPmsNote(t) { const e = $('pmsNote'); if (e) e.textContent = t; }
+async function pmsScan(n) {
+  if (txBlocked()) return; if (!R.connected) return act(() => {});
+  const [L, U] = pmsCh(n), a = curSet().channels[L], b = curSet().channels[U];
+  if (!a || !b) return; if (a.dirty || b.dirty) return toast('Write the band ranges to the radio first', true);
+  if (SC.running) await scanStop(true);
+  await exclusive(async () => {
+    await cat.set('MC' + pad(L, 3), 60);
+    let i = await radioIF(); if (i && i.vm === '0') { await cat.set('VM', 150); await cat.set('MC' + pad(L, 3), 60); }
+    const step = '4BA'.includes(a.mode) ? 12500 : 1000;
+    await cat.set('FA' + pad(a.freq + step, 9), 80);                   // turning the dial in memory mode starts memory tune inside the pair
+    await cat.set('SC1', 60); R.st.sc = '1'; await cat.query('IF');
+  });
+  render(); toast(`Radio scanning P-${n}: ${(a.freq / 1e6).toFixed(4)}–${(b.freq / 1e6).toFixed(4)} MHz. Stop with the Stop button or the radio.`);
+}
 function renderMem() {
+  setTimeout(renderPms, 0);
   renderSetSel();
   const s = setMeta(curSet()), chs = s.channels, showEmpty = prefs.showEmpty;
   const tb = document.querySelector('#memTable tbody'); tb.innerHTML = '';
@@ -4921,7 +5002,7 @@ function audioRecord() {
     if (RG.clips.length) log('in', `recording: ${RG.clips.length} clip(s) — ` + RG.clips.slice(0, 40).map(c => c.t.toTimeString().slice(0, 8) + (c.ch ? ' CH ' + chName(c.ch) : '') + (c.f ? ' ' + (c.f / 1e6).toFixed(4) : '')).join(', '));
     const blob = new Blob(AU.recChunks, {type: AU.rec.mimeType || 'audio/webm'});
     const f = (R.st.fa ? (R.st.fa / 1e6).toFixed(4) + 'MHz ' : '') + started.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '');
-    await saveBlob('FT-991A ' + f + '.webm', blob);
+    await saveBlob('FT-991A ' + f + '.webm', await fixWebmDuration(blob));
   };
   Object.assign(RG, {floor: null, bandFloor: null, hist: [], bg: [], lastOn: 0, kept: 0, keptFrom: Date.now(), clips: [], t0: Date.now()});
   AU.rec.start(1000);
@@ -4929,6 +5010,44 @@ function audioRecord() {
   RG.timer = setInterval(recGateTick, 50);
   $('audRecInfo').style.display = ''; $('audRecMode').disabled = true;
   $('audRec').querySelector('.rectxt').textContent = 'Stop recording'; $('audRec').classList.add('on');
+}
+// Chrome's recorder writes WebM files with no duration in the header, so players guess the length (often wrongly,
+// especially when recording pauses with the squelch). Measure the real length from the audio blocks and write it in.
+async function fixWebmDuration(blob) {
+  try {
+    const buf = new Uint8Array(await blob.arrayBuffer()), n = buf.length;
+    const vint = (p, keepMarker) => { const b = buf[p]; let len = 1, m = 0x80; while (len <= 8 && !(b & m)) { len++; m >>= 1; } if (len > 8) return null;
+      let v = keepMarker ? b : (b & (m - 1)); let unknown = (b & (m - 1)) === m - 1; for (let i = 1; i < len; i++) { v = v * 256 + buf[p + i]; if (buf[p + i] !== 255) unknown = false; } return {v, len, unknown}; };
+    const MASTER = new Set([0x18538067, 0x1F43B675, 0x1654AE6B, 0xA0]);   // Segment, Cluster, Tracks, BlockGroup
+    let p = 0, scale = 1e6, clusterTc = 0, maxTc = -1, info = null, segData = -1, segSizeAt = -1, segSizeLen = 0, segKnown = false;
+    while (p < n - 2) {
+      const id = vint(p, true); if (!id) break; const sz = vint(p + id.len); if (!sz) break;
+      const data = p + id.len + sz.len, ID = id.v;
+      if (ID === 0x18538067) { segData = data; segSizeAt = p + id.len; segSizeLen = sz.len; segKnown = !sz.unknown; p = data; continue; }
+      if (MASTER.has(ID)) { p = data; continue; }                          // step inside (sizes may be "unknown")
+      if (ID === 0x1549A966) info = {start: p, data, end: data + sz.v};    // Segment Info: look inside for the timecode scale
+      if (ID === 0x1549A966) { let q = data; while (q < data + sz.v) { const i2 = vint(q, true), s2 = vint(q + i2.len), d2 = q + i2.len + s2.len;
+          if (i2.v === 0x2AD7B1) { let v = 0; for (let k = 0; k < s2.v; k++) v = v * 256 + buf[d2 + k]; scale = v; }
+          if (i2.v === 0x4489) return blob;                                // already has a duration
+          q = d2 + s2.v; } }
+      else if (ID === 0xE7) { let v = 0; for (let k = 0; k < sz.v; k++) v = v * 256 + buf[data + k]; clusterTc = v; }   // Cluster timecode
+      else if (ID === 0xA3 || ID === 0xA1) { const tr = vint(data); const rel = (buf[data + tr.len] << 8 | buf[data + tr.len + 1]) << 16 >> 16; maxTc = Math.max(maxTc, clusterTc + rel); }   // (Simple)Block
+      if (sz.unknown) break;
+      p = data + sz.v;
+    }
+    if (!info || maxTc < 0) return blob;
+    const ms = (maxTc * scale) / 1e6 + 20;                                    // + one Opus frame
+    const dur = new Uint8Array(11); dur.set([0x44, 0x89, 0x88]); new DataView(dur.buffer).setFloat64(3, ms * 1e6 / scale);
+    const content = buf.subarray(info.data, info.end), newLen = content.length + dur.length;
+    const head = new Uint8Array(12); head.set([0x15, 0x49, 0xA9, 0x66, 0x01]); let L = newLen; for (let k = 11; k >= 5; k--) { head[k] = L & 255; L = Math.floor(L / 256); }
+    const parts = [buf.subarray(0, info.start), head, content, dur, buf.subarray(info.end)];
+    if (segKnown) {                                                           // keep a known Segment size right
+      const grow = (head.length + newLen) - (info.end - info.start), seg = parts[0].slice();
+      let v = 0; for (let k = 1; k < segSizeLen; k++) v = v * 256 + seg[segSizeAt + k]; v += (seg[segSizeAt] & ((0x80 >> (segSizeLen - 1)) - 1)) * Math.pow(256, segSizeLen - 1) + grow;
+      for (let k = segSizeLen - 1; k >= 1; k--) { seg[segSizeAt + k] = v & 255; v = Math.floor(v / 256); } seg[segSizeAt] = (0x80 >> (segSizeLen - 1)) | v; parts[0] = seg;
+    }
+    return new Blob(parts, {type: blob.type || 'audio/webm'});
+  } catch (e) { console.warn('could not add the duration to the recording', e); return blob; }
 }
 async function saveBlob(name, blob) {
   if (window.showSaveFilePicker) {
@@ -5540,6 +5659,10 @@ function buildPrefsTab() {
     sel.value = prefs.txRange || 'r1'; sel.onchange = () => { prefs.txRange = sel.value; savePrefs(); info(); };
     $('pTxCustom').value = prefs.txCustom || ''; $('pTxCustom').onchange = e => { prefs.txCustom = e.target.value; savePrefs(); info(); }; info(); }
   $('memDirtyBarBtn').onclick = () => $('memWriteDirty').click();
+  $('pmsWrite').onclick = () => $('memWriteDirty').click();
+  $('pmsFillTx').onclick = () => { const chs = curSet().channels; let n = 1, added = 0;
+    for (const [l, h] of txRanges()) { while (n <= 9 && (chs[pmsCh(n)[0]] || chs[pmsCh(n)[1]])) n++; if (n > 9) break; if (bandInfo(l * 1e6).name !== bandInfo(h * 1e6 - 1).name) continue; pmsSet(n, 'TX ' + bandInfo(l * 1e6).name, l, h, pmsModeFor(l)); added++; n++; }
+    saveSets(); renderMem(); toast(added ? `${added} transmit range(s) put into empty pairs. Press "Write band ranges → radio" to send them.` : 'No empty pairs, or no transmit ranges that fit a single band', !added); };
   $('memLibBarUp').onclick = () => { const l = libPending(); l.forEach(libUpdateFrom); toast(`Channel library updated from ${l.length} memor${l.length === 1 ? 'y' : 'ies'}`); renderMem(); renderMemNotes(); };
   $('memLibBarTmp').onclick = () => { const chs = curSet().channels; libPending().forEach(k => chs[k].tempOk = true); saveSets(); renderMem(); renderMemNotes(); };
   $('pRptFollow').checked = prefs.rptFollow !== false; $('pRptFollow').onchange = e => { prefs.rptFollow = e.target.checked; savePrefs(); };
@@ -6199,7 +6322,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.3'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.4'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }

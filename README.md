@@ -26,6 +26,7 @@ It connects to the radio over the normal USB cable using Yaesu's published CAT c
 
 - **Free and open source.** No RT Systems licence, programming cable or extra driver: just the radio's USB lead and Chrome or Edge.
 - **Scan heat map.** See at a glance which channels are really in use where you are: one column per channel, one row per pass, brighter means busier. Hover for the reading and when it was heard; click to go there.
+- **Band ranges on the radio.** Fill the radio's nine PMS band-edge pairs from UK band segments or your licence's transmit ranges, so tuning and scanning stay in range on the radio itself, even with the computer off.
 - **Pick the right 99.** Both memory tabs keep an activity monitor for every channel, counting **voice hits** separately from **silent hits** (beacons, carriers, data), so busy figures show where people are actually talking. Filter and sort the lists by busiest, quietest or last heard, and let the planner propose swaps group by group: busier library channels of the same band for the quietest memories, padlocked channels never touched.
 - **Scan far more than 99.** The app scans a channel library of any size off the radio, tuning each channel itself.
 - **Scans that listen.** "Only stop for speech" passes over beacons, carriers and data; after a conversation it waits for the reply; Monitor mode keeps cycling and logs activity without stopping.

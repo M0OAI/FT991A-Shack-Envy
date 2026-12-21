@@ -3,6 +3,13 @@
 
 
 
+
+## 0.9.4 (21 December 2026)
+
+- Band ranges (PMS): the radio's nine band-edge pairs P-1 to P-9 as one table on the Radio memories tab, with UK segment presets, your transmit ranges, a same-band check, writing to the radio and a "Scan on radio" button.
+- A→B and A⇄B now show the result in the app straight away and say if the radio didn't do it; A→B also works in memory mode.
+- Saved recordings now report their real length (Chrome leaves it out of WebM files, so players guessed wrongly).
+
 ## 0.9.3 (21 December 2026)
 
 - V/M now drives the display: in memory mode the channel name is shown large (with its CH number and frequency), in VFO mode the frequency. The name is read from the radio if the channel isn't in the app's set.
