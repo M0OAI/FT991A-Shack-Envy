@@ -11,6 +11,7 @@ It connects to the radio over the normal USB cable using Yaesu's published CAT c
 <p align="center">
   <a href="https://github.com/M0OAI/FT991A-Shack-Envy/raw/main/download/Shack-Envy.zip"><b>⬇ Download Shack Envy</b></a> &nbsp;·&nbsp;
   <a href="docs/Shack-Envy-User-Guide.pdf"><b>📖 User guide (PDF)</b></a> &nbsp;·&nbsp;
+  <a href="docs/Shack-Envy-Test-and-Safety-Report.pdf"><b>✅ Test and safety report (PDF)</b></a> &nbsp;·&nbsp;
   <a href="https://m0oai.github.io/FT991A-Shack-Envy/"><b>▶ 45-second demo</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/M0OAI/FT991A-Shack-Envy/issues"><b>Report a problem</b></a>
 </p>
@@ -149,6 +150,10 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 - **Mike Webb, WG5EEK**: thanks for his FT-991A firmware work that extends the transmit coverage, and for the ideas behind the phone remote and USB transmit audio.
 - **Nathan, M9VGN**, a manager of local repeaters: thanks for testing on the air, his reports and suggestions, and for checking the repeater programming on the repeaters he looks after.
 - Thanks also to the other beta testers for their reports and suggestions.
+
+## Testing and safety
+
+What was tested, on real FT-991A radios and in automated tests, and the safety features built in (transmit limits, PMR446 power cap, time-out checks, copies before every memory write and more) are set out in the **[Test and safety report](docs/Shack-Envy-Test-and-Safety-Report.pdf)**.
 
 ## Windows says there's a virus?
 
