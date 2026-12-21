@@ -254,7 +254,7 @@ dialog::backdrop{background:#000a}
 <body>
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.2"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.2</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.3"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.3</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -1020,7 +1020,7 @@ class SimTransport {
       case 'AB': s.fb = s.fa; return; case 'BA': s.fa = s.fb; return;
       case 'SV': [s.fa, s.fb] = [s.fb, s.fa]; return;
       case 'BS': { const b = BANDS.find(x => x[0] === p); if (!b) return bad(); if (b[2]) s.fa = b[2]; return; }
-      case 'VM': if (s.vm === '0' || s.vm === '2') this.recall(); else { s.vm = '0'; if (this.vfoSave) Object.assign(s, this.vfoSave); this.vfoSave = null; } return;
+      case 'VM': if (s.vm === '0' && !this.mem[s.mc]) return bad(); if (s.vm === '0' || s.vm === '2') this.recall(); else { s.vm = '0'; if (this.vfoSave) Object.assign(s, this.vfoSave); this.vfoSave = null; } return;
       case 'MC': if (!p) return R('MC' + pad(s.mc, 3)); { const ch = +p; if (!(ch >= 1 && ch <= 117)) return bad(); s.mc = ch; if (s.vm === '1') this.recall(); } return;   // like the real radio in memory tune: number moves, frequency stays
       case 'CT': if (p.length === 1) return R('CT0' + s.ct); s.ct = p[1]; if (s.vm === '1') s.vm = '2'; return;
       case 'CN': { const t = p[1]; if (p.length === 2) return R('CN0' + t + pad(t === '0' ? s.cn0 : s.cn1, 3)); const v = +p.slice(2); if (t === '0') { if (v > 49) return bad(); s.cn0 = v; } else { if (v > 103) return bad(); s.cn1 = v; } if (s.vm === '1') s.vm = '2'; return; }
@@ -1577,10 +1577,10 @@ function buildRadioUI() {
     el.oninput = () => { hold('sq'); R.st.sq = +el.value; document.querySelectorAll('.sqSyncO').forEach(o => o.textContent = el.value); };
     el.onchange = () => { hold('sq'); act(() => cat.set('SQ0' + pad(+el.value, 3))); };
   });
-  $('btnBigSwap').onclick = () => { prefs.bigName = !prefs.bigName; savePrefs(); render(); };
+  $('btnBigSwap').onclick = () => { R.bigFlipVm = R.bigFlipVm != null ? null : R.st.vm; render(); };   // V/M sets it: name in memory mode, frequency in VFO
   $('btnGo').onclick = () => setFreqText($('freqEntry').value);
   $('freqEntry').onkeydown = e => { if (e.key === 'Enter') setFreqText(e.target.value); };
-  holdRepeat($('stepUp'), n => tune(+$('stepSel').value * (n > 30 ? 5 : 1))); holdRepeat($('stepDn'), n => tune(-$('stepSel').value * (n > 30 ? 5 : 1)));   // hold to keep tuning; after ~3 s it goes 5× faster
+  holdRepeat($('stepUp'), n => R.st.vm === '1' ? (n % 4 === 0 && memStep(1)) : tune(+$('stepSel').value * (n > 30 ? 5 : 1))); holdRepeat($('stepDn'), n => R.st.vm === '1' ? (n % 4 === 0 && memStep(-1)) : tune(-$('stepSel').value * (n > 30 ? 5 : 1)));   // hold to keep tuning; after ~3 s it goes 5× faster
   $('btnAB').onclick = () => txBlocked() || act(() => cat.set('AB'));
   $('btnSwap').onclick = () => txBlocked() || act(() => cat.set('SV'));
   $('btnSplit').onclick = () => act(async () => {
@@ -1594,7 +1594,17 @@ function buildRadioUI() {
     if (!on) { const fb = R.st.fb; toast(`Split on: receive on VFO-A, transmit on VFO-B${fb ? ' (' + (fb / 1e6).toFixed(5) + ' MHz)' : ''}. Use A→B then tune VFO-B, or A⇄B to listen on it.`); }
     else toast('Split off');
   });
-  $('btnVM').onclick = () => txBlocked() || act(() => cat.set('VM'));
+  $('btnVM').onclick = () => txBlocked() || act(async () => {
+    if (SC.running) return toast('Stop the scan first: the scan is choosing the channels', true);
+    const before = R.st.vm || '0', mc = R.st.mc;
+    await cat.set('VM', 150);
+    const i = await radioIF();
+    if (!i) return;
+    R.st.vm = i.vm; R.st.mc = i.mc; render();
+    if ((i.vm === '0') === (before === '0')) {      // the radio didn't change: say why
+      toast(before === '0' ? `The radio stayed on VFO. Its current memory channel (CH ${pad(mc || i.mc, 2)}) may be empty: pick a channel with Go on the Radio memories tab, or turn the radio's knob in memory mode.` : "The radio didn't leave memory mode", true);
+    } else toast(i.vm === '0' ? 'VFO mode' : `Memory mode · CH ${pad(i.mc, 2)}` + (i.vm === '2' ? ' (memory tune)' : ''));
+  });
   $('btnLock').onclick = () => { const on = R.st.lk === '1'; hold('lk'); R.st.lk = on ? '0' : '1'; render(); act(() => cat.set('LK' + (on ? '0' : '1'))); };
   // frequency digits: wheel / drag / click to edit
   const fe = $('freqA');
@@ -1665,6 +1675,21 @@ function holdRepeat(el, fn) {
   el.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); el.setPointerCapture && el.setPointerCapture(e.pointerId); stop(); n = 0; fn(0); t = setTimeout(go, 400); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) el.addEventListener(ev, stop);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(0); } });   // keyboard still steps once
+}
+// Memory mode: ◀ ▶ step through the radio's programmed memory channels, like the radio's knob does.
+let memStepBusy = false;
+async function memStep(dir) {
+  if (txBlocked() || memStepBusy) return;
+  if (!R.connected) return act(() => {});
+  if (SC.running) return toast('Stop the scan first', true);
+  if (R.st.lk === '1') return toast('Dial is locked');
+  const list = Object.keys(curSet().channels || {}).map(Number).filter(k => k >= 1 && k <= 99 && curSet().channels[k]).sort((a, b) => a - b);
+  if (!list.length) return toast("No memory channels in this set: read the radio's memories first (Radio memories tab)", true);
+  const cur = R.st.mc || list[0];
+  const next = dir > 0 ? (list.find(k => k > cur) ?? list[0]) : ([...list].reverse().find(k => k < cur) ?? list[list.length - 1]);
+  memStepBusy = true;
+  try { await cat.set('MC' + pad(next, 3), 40); const i = await radioIF(); if (i) { R.st.mc = i.mc; R.st.vm = i.vm; } await cat.query('IF'); render(); }
+  finally { memStepBusy = false; }
 }
 function tune(delta) {            // coalesce rapid wheel events into one FA write every 60 ms
   if (txBlocked()) return;
@@ -2038,12 +2063,15 @@ function render() {
     const chs = curSet().channels; let nm = '', sub = '';
     const onCh = st.vm && st.vm !== '0' && st.mc && chs[st.mc] && Math.abs(chs[st.mc].freq - st.fa) < 1000;
     if (onCh) { nm = (chs[st.mc].tag || '').trim() || 'CH ' + chName(st.mc); sub = 'CH ' + chName(st.mc); }
+    else if (st.vm === '1' && st.mc && R.radioTag && R.radioTag[st.mc] && Math.abs(R.radioTag[st.mc].f - st.fa) < 1000) { nm = R.radioTag[st.mc].tag || 'CH ' + chName(st.mc); sub = 'CH ' + chName(st.mc); }
+    else if (st.vm === '1' && st.mc && !(R.radioTag && R.radioTag[st.mc] && R.radioTag[st.mc].f === st.fa) && !R.tagAsk) { R.tagAsk = true; const mc = st.mc; cat.query('MT' + pad(mc, 3), {quiet: true, timeout: 400}).then(a => { if (a && a.length > 28) { (R.radioTag = R.radioTag || {})[mc] = {f: +a.slice(5, 14), tag: a.slice(28).replace(/[;\s]+$/, '')}; render(); } }).finally(() => { R.tagAsk = false; }); }
     else if (st.fa) {
       const hit = Object.entries(chs).find(([, c]) => Math.abs(c.freq - st.fa) < 100);
       if (hit) { nm = (hit[1].tag || '').trim() || 'CH ' + chName(+hit[0]); sub = '= CH ' + chName(+hit[0]); }
       else { const b = bandInfo(st.fa), bn = bcNameAt(st.fa) || (st.vm === '0' ? poolNameAt(st.fa) : ''); nm = bn || b.name; sub = [bn ? b.name : b.sub, st.vm && st.vm !== '0' ? 'tuned from CH ' + chName(st.mc) : ''].filter(Boolean).join(' · '); }
     }
-    const big = prefs.bigName && nm;
+    if (R.bigFlipVm != null && R.bigFlipVm !== st.vm) R.bigFlipVm = null;   // a mode change clears a manual ⇅ flip
+    const auto = st.vm === '1', big = (R.bigFlipVm != null ? !auto : auto) && nm;
     $('vfoMain').classList.toggle('name-big', !!big);
     const el = $('vfoName'); const html = nm ? `${nm.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))}<span class="vsub">${sub}</span>` : '';
     if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
@@ -6171,7 +6199,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.2'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.3'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }

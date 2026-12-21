@@ -2,6 +2,13 @@
 
 
 
+
+## 0.9.3 (21 December 2026)
+
+- V/M now drives the display: in memory mode the channel name is shown large (with its CH number and frequency), in VFO mode the frequency. The name is read from the radio if the channel isn't in the app's set.
+- ◀ ▶ step through the programmed memory channels in memory mode (skipping empty ones), and tune by the step in VFO mode, instead of pulling the radio out of memory mode.
+- V/M says why if the radio can't switch (empty memory channel, or a scan running).
+
 ## 0.9.2 (21 December 2026)
 
 - Windows Defender flagged index.html as "Trojan:Script/Wacatac.B!ml" (a machine-learning guess, not real malware). Removed the two code patterns such guesses look for: the noise blanker's audio code is no longer turned into a base64 script address inside the page (it is now its own file, nb-worklet.js), and files are saved only through the browser's Save dialog instead of hidden download links.
