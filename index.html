@@ -254,7 +254,7 @@ dialog::backdrop{background:#000a}
 <body>
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.4"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.4</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.5"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.5</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -458,7 +458,7 @@ dialog::backdrop{background:#000a}
         </div>
         <div class="slider"><label>NB level</label><input type="range" id="audNbLvl" min="1" max="10"><output id="audNbLvlO"></output></div>
         <div class="slider"><label>Hiss cut</label><input type="range" id="audHissHz" min="2000" max="5000" step="100"><output id="audHissHzO"></output></div>
-        <div class="row small" style="margin-top:10px"><b class="muted" style="letter-spacing:1px">EQ</b><button id="audEqOn">EQ on</button><select id="audEqPreset"></select><button id="audEqFlat">Flat</button></div>
+        <div class="row small" style="margin-top:10px"><b class="muted" style="letter-spacing:1px">EQ</b><button id="audEqOn">EQ on</button><select id="audEqPreset"></select><button id="audEqFlat">Flat</button><button id="audBoost" title="Lifts quiet stations (e.g. a repeater with low audio) towards the level of the others, up to +18 dB. It only boosts, never cuts, and holds its level between overs so it doesn't pump up the noise.">Auto boost</button><span id="audBoostO" class="muted mono"></span></div>
         <div class="eqbands" id="audEq"></div>
       </div>
       <div>
@@ -505,8 +505,8 @@ dialog::backdrop{background:#000a}
     <div id="leftovers" class="card" style="display:none;margin:10px 0 0;background:var(--chgbg);border-color:var(--warn)"></div>
     <div class="hint" id="memStatus">Read the radio's memories into a set, edit them here, then write back. Keep as many sets as you like (home, portable, holiday) and load whichever you need.</div>
       <details id="pmsCard" style="margin-top:10px"><summary style="cursor:pointer"><b>Band ranges (PMS)</b> <span class="small muted">· the radio's 9 band-edge pairs P-1 to P-9: limit tuning and scanning on the radio itself, even without the app</span></summary>
-    <div class="hint" style="margin-top:6px">Each pair holds a lower and upper edge. On the radio: recall P-nL or P-nU in memory mode and turn the dial; tuning and scanning then stay inside that range until you press V/M. Both edges must be in the same band. Changes are marked to write like any memory.</div>
-    <div class="row" style="margin:8px 0;gap:8px"><button id="pmsFillTx" title="Put your transmit ranges (App tab) into the empty pairs, so the radio keeps manual tuning inside your licence limits">Fill empty pairs with my transmit ranges</button><button id="pmsWrite" class="primary">Write band ranges → radio</button><span id="pmsNote" class="small muted"></span></div>
+    <div class="hint" style="margin-top:6px">Each pair holds a lower and upper edge. On the radio: recall P-nL or P-nU in memory mode and turn the dial; tuning and scanning then stay inside that range until you press V/M. Both edges must be in the same band. Changes are marked to write like any memory. The first time, the pairs are started from your transmit ranges (App tab); after that your own edits are kept as your default band ranges.</div>
+    <div class="row" style="margin:8px 0;gap:8px"><button id="pmsFillTx" title="Start the pairs from the transmit ranges chosen on the App tab (done once automatically when there are none). Pairs you named yourself are kept; your edits become your default.">Fill from my transmit ranges</button><button id="pmsUseDef" style="display:none" title="Put your saved default band ranges into this channel set">Use my default band ranges</button><button id="pmsWrite" class="primary">Write band ranges → radio</button><span id="pmsNote" class="small muted"></span></div>
     <table class="tbl" id="pmsTable" style="width:100%"><thead><tr><th style="width:42px">Pair</th><th style="width:150px">Name</th><th style="width:120px">Low MHz</th><th style="width:120px">High MHz</th><th style="width:96px">Mode</th><th style="width:170px">Fill from</th><th>Check</th><th style="width:150px"></th></tr></thead><tbody></tbody></table>
       </details>
       <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Repeater shift per band (menus 080–083) and memory groups (menu 034)</summary>
@@ -2263,8 +2263,50 @@ const PMS_PRESETS = [
   ['PMR446 (listen)', 446.00625, 446.19375, 'B'], ['Marine VHF (listen)', 156.0, 162.025, '4'],
   ['20 m SSB', 14.1, 14.35, '2'], ['40 m SSB', 7.06, 7.2, '1'], ['80 m SSB', 3.6, 3.8, '1']];
 const pmsCh = n => [98 + 2 * n, 99 + 2 * n];                     // pair 1 = channels 100 (L) and 101 (U)
-const pmsModeFor = mhz => mhz < 10 ? '1' : mhz < 30 ? '2' : '4';
+const pmsModeFor = mhz => mhz < 10 ? '1' : mhz < 60 ? '2' : '4';
+const PMS_BLOCKS = [[0.03, 30, 'HF'], [30, 60, '6 m'], [60, 300, 'VHF'], [300, 500, 'UHF']];     // the radio's own band blocks
+const pmsBlock = hz => (PMS_BLOCKS.find(([l, h]) => hz / 1e6 >= l && hz / 1e6 < h) || [0, 0, '?'])[2];
+// Turn the App tab's transmit ranges into up to 9 band-range pairs. Ranges spanning several radio bands (e.g. WG5EEK's
+// 1.8–56 MHz) are split at the band blocks. With more than 9, VHF/UHF/6 m come first, then the main HF bands.
+function pmsTxList() {
+  const out = [];
+  for (const [l, h] of txRanges()) for (const [bl, bh, bn] of PMS_BLOCKS) {
+    const lo = Math.max(l, bl), hi = Math.min(h, bh); if (hi - lo < 0.01) continue;
+    const ham = f => { const n = bandInfo(f * 1e6).name; return /^\d+ (m|cm)$/.test(n) ? n : ''; };
+    const nm = (hi - lo) < 15 ? (ham(lo) || ham((lo + hi) / 2)) : '';            // a ham band's name, else the radio block (HF, 6 m, VHF, UHF)
+    out.push([lo, hi, 'TX ' + (nm || bn)]);
+  }
+  return out;
+}
+function pmsPick(list, slots) {
+  if (list.length <= slots) return {use: list, left: []};
+  const rank = ([lo]) => lo >= 30 ? 0 : ([3.5, 7, 14, 21, 28, 1.8, 10.1, 18.068, 24.89, 5.3].findIndex(f => Math.abs(lo - f) < 0.25) + 1 || 20);
+  const sorted = [...list].sort((x, y) => rank(x) - rank(y) || x[0] - y[0]);
+  return {use: sorted.slice(0, slots).sort((x, y) => x[0] - y[0]), left: sorted.slice(slots).map(x => x[2].replace(/^TX /, ''))};
+}
+// Fill the pairs from the transmit ranges. Pairs you named yourself are kept; pairs made from transmit ranges ("TX …") are replaced.
+function pmsSlotAfter(cnt) { const chs = curSet().channels || {}; let seen = 0; for (let n = 1; n <= 9; n++) { const c = chs[pmsCh(n)[0]] || chs[pmsCh(n)[1]]; if (c && /^TX /.test(c.tag || '') || !c) { if (++seen === cnt) return n + 'U'; } } return '9U'; }
+function pmsFromTx(quiet) {
+  const chs = curSet().channels || {}, mine = n => { const c = chs[pmsCh(n)[0]] || chs[pmsCh(n)[1]]; return c && !/^TX /.test(c.tag || ''); };
+  let free = 0; for (let n = 1; n <= 9; n++) if (!mine(n)) free++;
+  const {use, left} = pmsPick(pmsTxList(), free); let k = 0, changed = 0;
+  for (let n = 1; n <= 9; n++) {
+    if (mine(n)) continue;
+    const [L, U] = pmsCh(n), x = use[k++];
+    if (x) { const a = chs[L], b = chs[U]; if (a && b && a.freq === Math.round(x[0] * 1e6) && b.freq === Math.round(x[1] * 1e6) && a.tag === x[2].slice(0, 12)) continue; pmsSet(n, x[2], x[0], x[1], pmsModeFor(x[0])); changed++; }
+    // fewer ranges than before: leave the spare pairs as they are, because CAT can't erase a memory and blanking them would only leave channels to erase by hand
+  }
+  saveSets(); if (!quiet) pmsSaveDefault(); renderMem();
+  const skipped = 0;
+  if (!quiet || changed) toast((changed ? `Band ranges updated from your transmit ranges (${Math.min(k, use.length)} pair(s)). Press "Write band ranges → radio" on the Radio memories tab to send them.` : 'Band ranges already match your transmit ranges.')
+    + (k > use.length && use.length < free ? ` Pairs after P-${pmsSlotAfter(use.length)} are left as they were (the radio can't erase memories over CAT); clear them yourself if you don't want them.` : '')
+    + (left.length ? ` Only 9 pairs, so these are left out: ${left.join(', ')} (VHF/UHF and the main HF bands come first).` : ''), false);
+}
+// The radio won't store a memory exactly on the top of its coverage (56, 164, 470 MHz were refused), so stop 5 kHz short.
+const RADIO_TOPS = [56, 164, 470];
+const pmsClampHi = mhz => { const t = RADIO_TOPS.find(t => mhz <= t + 1e-9 && mhz > t - 0.005); return t ? +(t - 0.005).toFixed(6) : mhz; };
 function pmsSet(n, name, lo, hi, md) {
+  hi = pmsClampHi(hi);
   const [L, U] = pmsCh(n), tag = (name || '').replace(/;/g, '').slice(0, 12);
   const mk = f => ({freq: Math.round(f * 1e6), mode: md, tag, shift: 0, toneMode: 0, tone: 8, dcs: 0});
   setSlot(L, mk(lo)); setSlot(U, mk(hi));
@@ -2273,9 +2315,19 @@ function pmsCheck(c1, c2) {
   if (!c1 && !c2) return '';
   if (!c1 || !c2) return '⚠ both edges needed';
   if (c1.freq >= c2.freq) return '⚠ low must be below high';
-  const b1 = bandInfo(c1.freq).name, b2 = bandInfo(c2.freq - 1).name;   // an upper edge exactly on the band's top still counts
-  if (b1 !== b2) return `⚠ edges in different bands (${b1} / ${b2})`;
-  return '✓ ' + b1 + ' · ' + ((c2.freq - c1.freq) / 1e3).toLocaleString() + ' kHz wide';
+  const g1 = pmsBlock(c1.freq), g2 = pmsBlock(c2.freq - 1);              // an upper edge exactly on the top still counts
+  if (g1 !== g2) return `⚠ edges in different radio bands (${g1} / ${g2})`;
+  const b1 = bandInfo(c1.freq).name, b2 = bandInfo(c2.freq - 1).name;
+  return '✓ ' + (b1 === b2 && /^\d+ (m|cm)$/.test(b1) ? b1 : g1) + ' · ' + ((c2.freq - c1.freq) / 1e3).toLocaleString() + ' kHz wide';
+}
+// Your band ranges become your default as soon as you edit them; a channel set with no band ranges can take them back.
+function pmsSnapshot() { const chs = curSet().channels || {}; return Array.from({length: 9}, (_, i) => { const [L, U] = pmsCh(i + 1), a = chs[L], b = chs[U]; return a && b ? [a.tag || '', a.freq, b.freq, a.mode] : null; }); }
+function pmsSaveDefault() { prefs.pmsDefault = pmsSnapshot(); savePrefs(); }
+function pmsHasAny() { return pmsSnapshot().some(Boolean); }
+function pmsUseDefault() {
+  const d = prefs.pmsDefault; if (!d) return;
+  d.forEach((x, i) => { const [L, U] = pmsCh(i + 1); if (x) pmsSet(i + 1, x[0], x[1] / 1e6, x[2] / 1e6, x[3]); else if (curSet().channels[L] || curSet().channels[U]) { setSlot(L, null); setSlot(U, null); } });
+  saveSets(); renderMem(); toast('Your default band ranges are in. Press "Write band ranges → radio" to send them.');
 }
 function renderPms() {
   const tb = document.querySelector('#pmsTable tbody'); if (!tb) return;
@@ -2290,18 +2342,19 @@ function renderPms() {
     const hi = Object.assign(document.createElement('input'), {type: 'number', step: '0.0001', value: b ? (b.freq / 1e6).toFixed(5) : '', placeholder: 'high'}); hi.style.width = '110px';
     const md = document.createElement('select'); MODES.forEach(([c, l]) => md.add(new Option(l, c))); md.value = (a || b || {}).mode || '4';
     const pre = document.createElement('select'); pre.add(new Option('—', '')); PMS_PRESETS.forEach((x, i) => pre.add(new Option(x[0], 'p' + i))); txRanges().forEach(([l, h], i) => pre.add(new Option(`My TX range ${l}–${h}`, 't' + i)));
-    const save = () => { const l = parseFloat(lo.value), h = parseFloat(hi.value); if (!(l > 0) || !(h > 0)) { if (!lo.value && !hi.value && (a || b)) { setSlot(L, null); setSlot(U, null); } else return renderPmsNote('Enter both edges in MHz'); } else pmsSet(n, nm.value, l, h, md.value); saveSets(); renderMem(); };
+    const save = () => { const l = parseFloat(lo.value), h = parseFloat(hi.value); if (!(l > 0) || !(h > 0)) { if (!lo.value && !hi.value && (a || b)) { setSlot(L, null); setSlot(U, null); } else return renderPmsNote('Enter both edges in MHz'); } else pmsSet(n, nm.value, l, h, md.value); saveSets(); pmsSaveDefault(); renderMem(); };
     [nm, lo, hi, md].forEach(e => e.onchange = save);
-    pre.onchange = () => { const v = pre.value; if (!v) return; if (v[0] === 'p') { const x = PMS_PRESETS[+v.slice(1)]; pmsSet(n, x[0], x[1], x[2], x[3]); } else { const [l, h] = txRanges()[+v.slice(1)]; pmsSet(n, 'TX ' + bandInfo(l * 1e6).name, l, h, pmsModeFor(l)); } saveSets(); renderMem(); };
+    pre.onchange = () => { const v = pre.value; if (!v) return; if (v[0] === 'p') { const x = PMS_PRESETS[+v.slice(1)]; pmsSet(n, x[0], x[1], x[2], x[3]); } else { const [l, h] = txRanges()[+v.slice(1)]; pmsSet(n, 'TX ' + bandInfo(l * 1e6).name, l, h, pmsModeFor(l)); } saveSets(); pmsSaveDefault(); renderMem(); };
     td(nm); td(lo); td(hi); td(md); td(pre);
     const chk = pmsCheck(a, b); td(chk).className = 'small ' + (chk[0] === '⚠' ? 'bad-t' : 'muted');
     const btns = document.createElement('div'); btns.className = 'row'; btns.style.cssText = 'gap:4px;flex-wrap:nowrap';
     const sc = Object.assign(document.createElement('button'), {textContent: '▶ Scan on radio', title: "Recall this pair and start the radio's own scan inside the range (still being tried on real radios)"}); sc.onclick = () => pmsScan(n);
     sc.disabled = !(a && b && chk[0] === '✓');
-    const clr = Object.assign(document.createElement('button'), {textContent: '×', title: 'Clear this pair'}); clr.onclick = () => { setSlot(L, null); setSlot(U, null); saveSets(); renderMem(); };
+    const clr = Object.assign(document.createElement('button'), {textContent: '×', title: 'Clear this pair'}); clr.onclick = () => { setSlot(L, null); setSlot(U, null); saveSets(); pmsSaveDefault(); renderMem(); };
     sc.style.whiteSpace = 'nowrap'; btns.append(sc, clr); td(btns); tb.appendChild(tr);
   }
   renderPmsNote(dirty ? `${dirty} pair(s) not written to the radio yet` : '');
+  const ub = $('pmsUseDef'); if (ub) ub.style.display = prefs.pmsDefault && JSON.stringify(prefs.pmsDefault) !== JSON.stringify(pmsSnapshot()) ? '' : 'none';
 }
 function renderPmsNote(t) { const e = $('pmsNote'); if (e) e.textContent = t; }
 async function pmsScan(n) {
@@ -4714,7 +4767,7 @@ function buildScanTab() {
 const AU = {ctx: null, stream: null, nodes: null, rec: null, recChunks: [], raf: 0, blanks: 0};
 const EQ_BANDS = [['Bass', 'lowshelf', 200], ['Low mid', 'peaking', 500], ['Mid', 'peaking', 1200], ['Presence', 'peaking', 2500], ['Treble', 'highshelf', 4000]];
 const EQ_PRESETS = {Flat: [0, 0, 0, 0, 0], 'Voice clarity': [-6, -2, 2, 5, 1], 'Airband AM': [-8, -3, 3, 6, -2], 'FM repeater': [-4, 0, 2, 3, -4], 'SSB': [-3, 1, 3, 4, -3], 'Less hiss': [0, 0, 0, -3, -9], 'Bass cut': [-10, -4, 0, 0, 0]};
-let audPrefs = Object.assign({eq: [0, 0, 0, 0, 0], eqOn: true, device: '', sink: '', vol: 70, nb: true, nbLevel: 5, ctcss: true, hiss: false, hissHz: 3000, mute: false, tail: false, recMode: 'sq', recHang: 2}, Store.get('audPrefs', {}));
+let audPrefs = Object.assign({eq: [0, 0, 0, 0, 0], eqOn: true, device: '', sink: '', vol: 70, nb: true, nbLevel: 5, ctcss: true, hiss: false, hissHz: 3000, mute: false, tail: false, recMode: 'sq', recHang: 2, boost: false}, Store.get('audPrefs', {}));
 const saveAud = () => Store.set('audPrefs', audPrefs);
 function audDiag(msg) { const e = $('audDiag'); if (!e) return; e.textContent = msg || ''; e.style.display = msg ? '' : 'none'; }
 async function askAudioPermission() {
@@ -4793,7 +4846,8 @@ async function audioStart() {
   // the recorder hears the audio 0.4 s late, so the gate (which listens without the delay) opens before the first word
   const recDelay = ctx.createDelay(1); recDelay.delayTime.value = 0.4;
   const det = ctx.createAnalyser(); det.fftSize = 2048; det.smoothingTimeConstant = 0;
-  chain.connect(limiter).connect(an); an.connect(gain).connect(ctx.destination); an.connect(recDelay).connect(recDest);
+  const boost = ctx.createGain(); boost.gain.value = 1;   // auto boost for quiet stations, before the limiter so it can't clip
+  chain.connect(boost).connect(limiter).connect(an); an.connect(gain).connect(ctx.destination); an.connect(recDelay).connect(recDest);
   // the scanner's voice detector hears the audio before the squelch-tail mute (which can blank a noisy voice) and its delay
   eq[eq.length - 1].connect(det);
   // Chrome slows page timers in a background window; an audio callback isn't slowed, so it drives the detector
@@ -4801,8 +4855,8 @@ async function audioStart() {
   try { const cwp = ctx.createScriptProcessor(1024, 1, 1), cz = ctx.createGain(); cz.gain.value = 0; cwp.onaudioprocess = ev => cwFeed(ev.inputBuffer.getChannelData(0)); src.connect(cwp).connect(cz).connect(ctx.destination);   // raw radio audio: the noise blanker, filters and EQ can only distort the keying
     const old = CW.dec; CW.dec = new CwDecoder(ctx.sampleRate); if (old) CW.dec.text = old.text; cwPitchApply(); } catch (e) {}
   try { const clk = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; clk.onaudioprocess = () => speechTick(); det.connect(clk).connect(z).connect(ctx.destination); AU.clk = clk; } catch (e) {}
-  AU.nodes = {src, nb, hp1, hp2, lp1, lp2, eq, limiter, gain, an, recDest, recDelay, det, tailDelay, tailGate, tailDet, clk: AU.clk};
-  clearInterval(TL.timer); TL.timer = setInterval(tailTick, 20); clearInterval(SD.timer); SD.timer = setInterval(speechTick, 50);
+  AU.nodes = {src, nb, hp1, hp2, lp1, lp2, eq, limiter, boost, gain, an, recDest, recDelay, det, tailDelay, tailGate, tailDet, clk: AU.clk};
+  clearInterval(TL.timer); TL.timer = setInterval(tailTick, 20); clearInterval(SD.timer); SD.timer = setInterval(speechTick, 50); clearInterval(AU.boostTimer); AU.boostG = 1; AU.boostTimer = setInterval(boostTick, 50);
   if ($('audOut').value && ctx.setSinkId) ctx.setSinkId($('audOut').value).catch(() => {});
   { const tl = AU.stream.getAudioTracks()[0].label || ''; AU.isRadio = RADIO_RE.test(tl); }
   applyAudio(); audioDraw(); specStart(); fsStart();
@@ -4878,7 +4932,7 @@ async function audioCheck() {
     rep.textContent = out.join('\n'); btn.textContent = 'Hide check'; btn.disabled = false; audChecking = false;
   }
 }
-function audioStop() {
+function audioStop() { clearInterval(AU.boostTimer);
   specStop(); fsStop();
   if (AU.rec && AU.rec.state !== 'inactive') AU.rec.stop();
   cancelAnimationFrame(AU.raf);
@@ -4911,6 +4965,20 @@ function tailTick() {
   const at = t + TAIL_DELAY - 0.15;   // act well before the audio we analysed comes out of the delay
   if (!TL.muted && (TL.noisy >= 2 || (TL.noisy && flat > 0.75))) { TL.muted = true; TL.mutes++; n.tailGate.gain.cancelScheduledValues(t); n.tailGate.gain.setTargetAtTime(0, at, 0.004); }
   else if (TL.muted && TL.clean >= 2) { TL.muted = false; n.tailGate.gain.cancelScheduledValues(t); n.tailGate.gain.setTargetAtTime(1, at, 0.004); }
+}
+// Auto boost: follows the level of what's being heard (after the EQ) and lifts quiet audio towards -20 dBFS, at most +18 dB.
+// It goes up slowly and down quickly, and holds between overs (when the audio is near silence) so noise isn't lifted.
+function boostTick() {
+  const n = AU.nodes; if (!n || !n.boost) return; const t = AU.ctx.currentTime;
+  if (!audPrefs.boost) { if (AU.boostG !== 1) { AU.boostG = 1; n.boost.gain.setTargetAtTime(1, t, 0.05); } const o = $('audBoost' + 'O'); if (o) o.textContent = ''; return; }
+  const b = AU.boostBuf || (AU.boostBuf = new Float32Array(n.det.fftSize)); n.det.getFloatTimeDomainData(b);
+  let sum = 0; for (const x of b) sum += x * x; const db = 20 * Math.log10(Math.sqrt(sum / b.length) + 1e-9);
+  if (db > -50) {                                         // something is being heard
+    const want = Math.min(8, Math.max(1, Math.pow(10, (-20 - db) / 20)));
+    AU.boostG = want < AU.boostG ? AU.boostG + (want - AU.boostG) * 0.5 : AU.boostG + (want - AU.boostG) * 0.04;
+    n.boost.gain.setTargetAtTime(AU.boostG, t, 0.05);
+  }
+  const o = $('audBoostO'); if (o) o.textContent = AU.boostG > 1.06 ? '+' + (20 * Math.log10(AU.boostG)).toFixed(0) + ' dB' : '';
 }
 function applyAudio() {
   const n = AU.nodes; if (!n) return; const t = AU.ctx.currentTime;
@@ -5086,6 +5154,7 @@ function buildAudio() {
   const match = Object.entries(EQ_PRESETS).find(([, v]) => v.every((x, i) => x === audPrefs.eq[i])); ps.value = match ? match[0] : '';
   ps.onchange = () => { if (ps.value) setEq(EQ_PRESETS[ps.value]); };
   $('audEqFlat').onclick = () => { setEq(EQ_PRESETS.Flat); ps.value = 'Flat'; };
+  const bo = $('audBoost'); bo.classList.toggle('on', !!audPrefs.boost); bo.onclick = () => { audPrefs.boost = !audPrefs.boost; bo.classList.toggle('on', audPrefs.boost); saveAud(); boostTick(); toast(audPrefs.boost ? 'Auto boost on: quiet stations are lifted up to +18 dB' : 'Auto boost off'); };
   const eqOn = $('audEqOn'); eqOn.classList.toggle('on', audPrefs.eqOn); eqOn.onclick = () => { audPrefs.eqOn = !audPrefs.eqOn; eqOn.classList.toggle('on', audPrefs.eqOn); saveAud(); applyAudio(); };
   $('audCheck').onclick = audioCheck;
   $('audRefresh').onclick = () => askAudioPermission().then(r => toast(r.radio ? 'Found the radio: ' + r.radio.label : 'Device list refreshed')).catch(() => {});
@@ -5656,13 +5725,12 @@ function buildPrefsTab() {
     const info = () => { const r = txRanges(); $('pTxCustomRow').style.display = (prefs.txRange || 'r1') === 'custom' ? '' : 'none';
       $('pTxRangeInfo').textContent = (r.length ? 'Transmit allowed on: ' + r.map(([a, b]) => `${a}–${b}`).join(', ') + ' MHz. ' : 'No ranges: transmit is blocked. ') +
         "The radio doesn't report its region version or a firmware modification, so choose the one that matches yours. The app refuses PTT outside these ranges and marks channels \"RX only\". Your licence, not this setting, decides what you may use."; render(); renderMem && renderMem(); };
-    sel.value = prefs.txRange || 'r1'; sel.onchange = () => { prefs.txRange = sel.value; savePrefs(); info(); };
-    $('pTxCustom').value = prefs.txCustom || ''; $('pTxCustom').onchange = e => { prefs.txCustom = e.target.value; savePrefs(); info(); }; info(); }
+    sel.value = prefs.txRange || 'r1'; sel.onchange = () => { prefs.txRange = sel.value; savePrefs(); info(); if (!prefs.pmsDefault) pmsFromTx(true); };
+    $('pTxCustom').value = prefs.txCustom || ''; $('pTxCustom').onchange = e => { prefs.txCustom = e.target.value; savePrefs(); info(); if (!prefs.pmsDefault) pmsFromTx(true); }; info(); }
   $('memDirtyBarBtn').onclick = () => $('memWriteDirty').click();
   $('pmsWrite').onclick = () => $('memWriteDirty').click();
-  $('pmsFillTx').onclick = () => { const chs = curSet().channels; let n = 1, added = 0;
-    for (const [l, h] of txRanges()) { while (n <= 9 && (chs[pmsCh(n)[0]] || chs[pmsCh(n)[1]])) n++; if (n > 9) break; if (bandInfo(l * 1e6).name !== bandInfo(h * 1e6 - 1).name) continue; pmsSet(n, 'TX ' + bandInfo(l * 1e6).name, l, h, pmsModeFor(l)); added++; n++; }
-    saveSets(); renderMem(); toast(added ? `${added} transmit range(s) put into empty pairs. Press "Write band ranges → radio" to send them.` : 'No empty pairs, or no transmit ranges that fit a single band', !added); };
+  $('pmsFillTx').onclick = () => pmsFromTx(false); $('pmsUseDef').onclick = pmsUseDefault;
+  $('pmsCard').addEventListener('toggle', () => { if ($('pmsCard').open && !prefs.pmsDefault && !pmsHasAny()) pmsFromTx(true); });   // first look: start from the transmit ranges
   $('memLibBarUp').onclick = () => { const l = libPending(); l.forEach(libUpdateFrom); toast(`Channel library updated from ${l.length} memor${l.length === 1 ? 'y' : 'ies'}`); renderMem(); renderMemNotes(); };
   $('memLibBarTmp').onclick = () => { const chs = curSet().channels; libPending().forEach(k => chs[k].tempOk = true); saveSets(); renderMem(); renderMemNotes(); };
   $('pRptFollow').checked = prefs.rptFollow !== false; $('pRptFollow').onchange = e => { prefs.rptFollow = e.target.checked; savePrefs(); };
@@ -6322,7 +6390,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.4'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.5'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }

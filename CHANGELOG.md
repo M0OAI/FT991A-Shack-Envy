@@ -4,6 +4,14 @@
 
 
 
+## 0.9.5 (21 December 2026)
+
+- Auto boost (Audio tab, EQ row): lifts quiet stations, such as a repeater with low audio, towards the level of the others, up to +18 dB. It only boosts, holds between overs so the noise isn't lifted, and sits before the limiter so it can't clip.
+- Band ranges are started once from the transmit ranges on the App tab (IARU region or WG5EEK). After that your own edits are kept as your default band ranges, and "Use my default band ranges" puts them into any channel set.
+- Changing to a transmit range with fewer pairs now changes only the pairs that differ and leaves the rest as they were, because the radio can't erase memories over CAT.
+- Upper band edges are kept 5 kHz inside the radio's coverage (55.995, 163.995 and 469.995 MHz): the radio refused memories exactly on 56, 164 and 470 MHz.
+- The 30–56 MHz part of a wide range is named 6 m.
+
 ## 0.9.4 (21 December 2026)
 
 - Band ranges (PMS): the radio's nine band-edge pairs P-1 to P-9 as one table on the Radio memories tab, with UK segment presets, your transmit ranges, a same-band check, writing to the radio and a "Scan on radio" button.
