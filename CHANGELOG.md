@@ -1,6 +1,11 @@
 # Changelog
 
 
+
+## 0.9.2 (21 December 2026)
+
+- Windows Defender flagged index.html as "Trojan:Script/Wacatac.B!ml" (a machine-learning guess, not real malware). Removed the two code patterns such guesses look for: the noise blanker's audio code is no longer turned into a base64 script address inside the page (it is now its own file, nb-worklet.js), and files are saved only through the browser's Save dialog instead of hidden download links.
+
 ## 0.9.1 (20 December 2026)
 
 - Windows launcher no longer falls back to a PowerShell web server (serve.ps1 removed): that pattern set off false virus warnings in Windows Defender. Python 3 is now needed on Windows, and the launcher says how to get it if it's missing.

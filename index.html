@@ -254,7 +254,7 @@ dialog::backdrop{background:#000a}
 <body>
 <header>
  <div class="hdr-in">
-  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · beta 0.9"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · beta 0.9</small></h1>
+  <h1 title="Shack Envy · FT-991A Control Suite · Shack to the Future · 0.9.2"><span>Shack</span> Envy <small class="muted" style="font-size:10px;font-weight:400;letter-spacing:0">FT-991A · 0.9.2</small></h1>
   <button id="btn-power" class="pwrbtn" style="display:none" title="Switch the radio off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="pwrLbl">ON</span></button>
   <button id="btn-connect" class="primary">Connect radio</button>
   <button id="btn-demo" title="Try the app with a simulated FT-991A">Demo mode</button>
@@ -438,7 +438,7 @@ dialog::backdrop{background:#000a}
       <span style="flex:1"></span>
       <select id="audRecMode" title="What to keep in the recording. The quiet gaps are left out, so hours of listening become a short file.">
         <option value="all">Record everything</option><option value="sq">Record only when the squelch opens</option><option value="voice">Record only speech</option></select>
-      <button id="audRec" class="recbtn" disabled style="display:none"><span class="recdot"></span><span class="rectxt">Record</span></button>
+      <button id="audRec" class="recbtn" disabled style="display:none"><span class="recdot"></span><span class="rectxt">Record</span></button><button id="audRecSave" style="display:none" title="Save the last recording">💾 Save recording</button>
     </div>
     <div id="audRecInfo" class="small muted" style="display:none;margin-top:6px"></div>
     <div class="autogrid" style="margin-top:10px">
@@ -904,12 +904,10 @@ async function download(name, text, type) {
       toast('Saved ' + h.name); return h.name.replace(/\.[^.]+$/, '').replace(/\.991a-profile$/, '');
     } catch (e) {
       if (e.name === 'AbortError') return null;           // user cancelled the dialog
-      console.warn('Save dialog unavailable, downloading instead', e);
+      toast('Could not save the file: ' + e.message, true); return null;
     }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type}));
-  a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast('Saved to your Downloads folder as ' + name); return '';
+  toast('Saving files needs Chrome or Edge (the Save dialog is missing in this browser)', true); return null;
 }
 function pickFile(accept) {
   return new Promise(res => {
@@ -4603,36 +4601,7 @@ function buildScanTab() {
 // =====================================================================
 // Computer audio: radio's USB sound card -> filters / noise blanker -> computer speakers
 // =====================================================================
-const NB_WORKLET = `
-class NoiseBlanker extends AudioWorkletProcessor {
-  static get parameterDescriptors() { return [{name: 'enabled', defaultValue: 1}, {name: 'threshold', defaultValue: 7}]; }
-  constructor() {
-    super();
-    this.D = Math.round(sampleRate * 0.003);          // 3 ms look-ahead so the blank can start before the click
-    this.buf = new Float32Array(this.D); this.w = 0;
-    this.rms = 0.01; this.prev = 0; this.blankLeft = 0; this.g = 1; this.count = 0; this.t = 0;
-    this.post = Math.round(sampleRate * 0.004); this.atk = 1 / (sampleRate * 0.0004); this.rel = 1 / (sampleRate * 0.002);
-    this.aRms = 1 - Math.exp(-1 / (sampleRate * 0.05));
-  }
-  process(inputs, outputs, p) {
-    const inp = inputs[0][0], out = outputs[0][0]; if (!inp || !out) return true;
-    const on = p.enabled[0] > 0.5, th = p.threshold[0];
-    for (let i = 0; i < inp.length; i++) {
-      const x = inp[i], dx = Math.abs(x - this.prev); this.prev = x;
-      // impulse = a step between samples far sharper than normal audio produces (clicks have near-vertical edges)
-      if (on && dx > th * this.rms && dx > 0.04) { if (this.blankLeft === 0) this.count++; this.blankLeft = this.D + this.post; }
-      else this.rms += this.aRms * (dx - this.rms);   // only learn from clean audio
-      const y = this.buf[this.w]; this.buf[this.w] = x; this.w = (this.w + 1) % this.D;
-      if (this.blankLeft > 0) { this.blankLeft--; this.g = Math.max(0, this.g - this.atk); } else this.g = Math.min(1, this.g + this.rel);
-      out[i] = y * this.g;
-    }
-    for (let c = 1; c < outputs[0].length; c++) outputs[0][c].set(out);
-    this.t += inp.length;
-    if (this.t >= sampleRate / 2) { this.port.postMessage(this.count * 2); this.count = 0; this.t = 0; }
-    return true;
-  }
-}
-registerProcessor('noise-blanker', NoiseBlanker);`;
+// The noise blanker's audio worklet lives in nb-worklet.js, served by the helper next to this page.
 const AU = {ctx: null, stream: null, nodes: null, rec: null, recChunks: [], raf: 0, blanks: 0};
 const EQ_BANDS = [['Bass', 'lowshelf', 200], ['Low mid', 'peaking', 500], ['Mid', 'peaking', 1200], ['Presence', 'peaking', 2500], ['Treble', 'highshelf', 4000]];
 const EQ_PRESETS = {Flat: [0, 0, 0, 0, 0], 'Voice clarity': [-6, -2, 2, 5, 1], 'Airband AM': [-8, -3, 3, 6, -2], 'FM repeater': [-4, 0, 2, 3, -4], 'SSB': [-3, 1, 3, 4, -3], 'Less hiss': [0, 0, 0, -3, -9], 'Bass cut': [-10, -4, 0, 0, 0]};
@@ -4694,9 +4663,7 @@ async function audioStart() {
   } catch (e) { return toast('Could not open the audio input: ' + e.message, true); }
   const ctx = AU.ctx = new AudioContext({latencyHint: 'interactive'});
   let workletOk = false;
-  for (const url of [URL.createObjectURL(new Blob([NB_WORKLET], {type: 'application/javascript'})), 'data:application/javascript;base64,' + btoa(NB_WORKLET)]) {
-    try { await ctx.audioWorklet.addModule(url); workletOk = true; break; } catch (e) { /* try the next way */ }
-  }
+  if (/^https?:/.test(location.protocol)) { try { await ctx.audioWorklet.addModule('nb-worklet.js'); workletOk = true; } catch (e) { /* fall back to the built-in blanker */ } }
   const src = ctx.createMediaStreamSource(AU.stream);
   const hp1 = Object.assign(ctx.createBiquadFilter(), {type: 'highpass'}), hp2 = Object.assign(ctx.createBiquadFilter(), {type: 'highpass'});
   const lp1 = Object.assign(ctx.createBiquadFilter(), {type: 'lowpass'}), lp2 = Object.assign(ctx.createBiquadFilter(), {type: 'lowpass'});
@@ -4938,11 +4905,16 @@ function audioRecord() {
 async function saveBlob(name, blob) {
   if (window.showSaveFilePicker) {
     try { const h = await showSaveFilePicker({suggestedName: name, id: 'deck991rec', types: [{description: 'Audio', accept: {'audio/webm': ['.webm']}}]}); const w = await h.createWritable(); await w.write(blob); await w.close(); toast('Saved ' + h.name); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+    catch (e) {
+      if (e.name === 'AbortError') return;
+      AU.unsaved = {name, blob}; $('audRecSave').style.display = '';   // e.g. the dialog wasn't allowed to open: offer a button
+      toast('Press "Save recording" to save it', true); return;
+    }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Saving needs Chrome or Edge', true);
 }
 function buildAudio() {
+  $('audRecSave').onclick = async () => { const u = AU.unsaved; if (!u) return; AU.unsaved = null; $('audRecSave').style.display = 'none'; await saveBlob(u.name, u.blob); };
   const bindChk = (id, key) => { const e = $(id); e.classList.toggle('on', !!audPrefs[key]); e.onclick = () => { audPrefs[key] = !audPrefs[key]; e.classList.toggle('on', audPrefs[key]); saveAud(); applyAudio(); }; };
   bindChk('audNbBtn', 'nb'); bindChk('audCtcss', 'ctcss'); bindChk('audHiss', 'hiss'); bindChk('audMute', 'mute'); bindChk('audTail', 'tail');
   const sl = (id, key, fmt) => { const e = $(id); e.value = audPrefs[key]; $(id + 'O').textContent = fmt(audPrefs[key]); e.oninput = () => { audPrefs[key] = +e.value; $(id + 'O').textContent = fmt(+e.value); applyAudio(); }; e.onchange = saveAud; };
@@ -6199,7 +6171,7 @@ function rmPushAll(id = '*') {
   rmSend(id, rmState()); rmSend(id, rmMemList());
   rmSend(id, rmMeta());
 }
-const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: 'beta 0.9'});
+const rmMeta = () => ({t: 'meta', modes: MODES, bands: BANDS.map(b => [b[0], b[1]]), theme: rmTheme(), call: '', ver: '0.9.2'});
 setInterval(() => {   // state 4 times a second, only when something changed; memory list when it changes
   if (!RM.on || !Object.keys(RM.phones).length) return;
   const st = JSON.stringify(rmState()); if (st !== RM.lastState) { RM.lastState = st; rmSend('*', JSON.parse(st)); }

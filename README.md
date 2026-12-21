@@ -152,12 +152,13 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 
 ## Windows says there's a virus?
 
-Shack Envy contains no programs, only a web page, a Python script and small launchers, all readable as plain text in this repository. Antivirus tools sometimes flag *any* downloaded launcher script by its behaviour rather than its content. Version 0.9.1 removed the part most likely to trigger this (a PowerShell fallback in the Windows launcher), so download the zip again if you got an earlier copy.
+Shack Envy contains no programs, only a web page, a Python script and small launchers, all readable as plain text in this repository. Antivirus tools sometimes flag *any* downloaded launcher script by its behaviour rather than its content. Versions 0.9.1 and 0.9.2 removed the patterns most likely to trigger this (a PowerShell fallback in the Windows launcher, and code in the page that machine-learning scanners mistake for a dropper), so download the zip again if you got an earlier copy. Detections ending in **!ml**, such as *Trojan:Script/Wacatac.B!ml*, are Defender's automatic guesses, not matches with known malware.
 
 If Windows Defender still complains:
 
 - Check what it named and which file, under **Windows Security › Virus & threat protection › Protection history**, and please report it on the [Issues](https://github.com/M0OAI/FT991A-Shack-Envy/issues) page.
 - You can report a false positive to Microsoft at [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission).
+- If Defender has already quarantined `index.html`, the app opens as "Not found": restore the file from Protection history (or download again), then start the launcher.
 - Don't turn off your antivirus to install it.
 
 ## Privacy
