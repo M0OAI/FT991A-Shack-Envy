@@ -150,6 +150,10 @@ Transmitting from a phone is off every time the app starts. If the phone loses c
 - **Meter figures.** The radio reports its meters as raw values from 0 to 255, and Yaesu doesn't publish how these convert to watts, SWR, dB, amps, volts or S units. The bars always follow the radio's own readings. The numbers come from a default FT-991 table (the one Hamlib and FLRig use) until you match each meter to your radio with **Match radio**. Approximate figures are marked ≈. Calibrated or not, they are indications, not measurements: use a calibrated external meter where accuracy matters, such as your licence power limit or SWR.
 - **Radio region.** The radio doesn't report its region version or firmware modifications, so you choose the transmit ranges yourself.
 
+## Will it work with the original FT-991 (non-A)?
+
+Probably in large part, but it's **unconfirmed** — if you try it, please let me know how you get on. The FT-991 and FT-991A share Yaesu's CAT command set, so CAT control (tuning, modes, memories, meters, scanning and most of the app) *should* work on the non-A. What won't carry over is the buttons tied to the FT-991A's own function (**F**) menus, which differ on the non-A. The app is built and tested only on the FT-991A, so treat the non-A as untested rather than ruled out.
+
 ## Credits
 
 - **Mike Webb, WG5EEK**: thanks for his FT-991A firmware work that extends the transmit coverage, and for the ideas behind the phone remote and USB transmit audio.
